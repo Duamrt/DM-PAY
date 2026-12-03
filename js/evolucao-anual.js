@@ -32,9 +32,13 @@
 
   async function init() {
     await DMPAY.ready();
-    const session = await DMPAY.session();
-    if (!session || !session.user) return;
-    const companyId = session.company && session.company.id;
+    // Usa a empresa resolvida pelo auth-guard (respeita o "Entrar como" da Torre de Comando).
+    // Antes usava a empresa do usuário logado: no modo suporte isso buscava a empresa master,
+    // que não tem vendas, e a tela ficava zerada.
+    let tries = 0;
+    while (!window.DMPAY_COMPANY && tries++ < 50) await new Promise(r => setTimeout(r, 100));
+    const companyId = window.DMPAY_COMPANY && window.DMPAY_COMPANY.id;
+    if (!companyId) return;
 
     // RPC agrega no banco — retorna no máx. 72 linhas (6 anos × 12 meses)
     const { data, error } = await window.sb

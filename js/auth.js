@@ -67,7 +67,10 @@ window.DMPAY = (function() {
     // 'suspensa' é setado pelo cron asaas-checar-atrasos quando dias_atraso > GRACE_DAYS (7)
     const PAGINAS_LIVRES_BLOQUEIO = ['meu-plano.html', 'login.html', 'wizard.html'];
     const STATUS_BLOQUEIO = ['suspensa', 'cancelada'];
-    if (!isPlatformAdmin && s.company && STATUS_BLOQUEIO.includes(s.company.status) && !PAGINAS_LIVRES_BLOQUEIO.includes(path)) {
+    // Fim do período de teste: status 'trial' com trial_until no passado perde o acesso
+    // (o banco também bloqueia os dados — migração 023).
+    const trialVencido = !!(s.company && s.company.status === 'trial' && s.company.trial_until && new Date(s.company.trial_until) < new Date());
+    if (!isPlatformAdmin && s.company && (STATUS_BLOQUEIO.includes(s.company.status) || s.company.plan === 'expirado' || trialVencido) && !PAGINAS_LIVRES_BLOQUEIO.includes(path)) {
       console.warn('[DMPAY] empresa com status "' + s.company.status + '" — redirecionando pra meu-plano');
       location.replace('meu-plano.html');
       return null;

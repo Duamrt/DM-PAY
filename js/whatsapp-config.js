@@ -85,10 +85,10 @@
       const color = r.role === 'dono' ? '#8b5cf6' : '#2563EB';
       const ini = (r.name || '?').slice(0,2).toUpperCase();
       div.innerHTML = `
-        <div class="recipient-av" style="background:${color}">${ini}</div>
+        <div class="recipient-av" style="background:${color}">${esc(ini)}</div>
         <div class="recipient-info">
-          <div class="recipient-name">${r.name || ''} ${r.role ? `<span style="font-size:10px;color:var(--text-muted);font-weight:500">(${r.role})</span>` : ''}</div>
-          <div class="recipient-phone">${r.phone || ''}</div>
+          <div class="recipient-name">${esc(r.name || '')} ${r.role ? `<span style="font-size:10px;color:var(--text-muted);font-weight:500">(${esc(r.role)})</span>` : ''}</div>
+          <div class="recipient-phone">${esc(r.phone || '')}</div>
         </div>
         <label class="toggle">
           <input type="checkbox" ${r.active !== false ? 'checked' : ''}>

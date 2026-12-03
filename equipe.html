@@ -219,8 +219,8 @@
     @media (max-width:600px){body{grid-template-columns:1fr}.sidebar{display:none}.drawer{width:100%}.mbr-row{grid-template-columns:auto 1fr;gap:10px}.mbr-row .role-badge,.mbr-row .mbr-access,.mbr-row .mbr-actions{grid-column:2;justify-self:start}}
   </style>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v06021710"></script>
-  <script src="dmpay-version.js?v=v06021710"></script>
+  <script src="js/sentry-init.js?v=v12031532"></script>
+  <script src="dmpay-version.js?v=v12031532"></script>
   <script src="dmpay-mobile.js" defer></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
@@ -473,8 +473,8 @@
         <div class="dr-member-head">
           <div class="mbr-avatar" style="background:${m.color}">${m.initials}${m.online ? '<span class="online-dot"></span>' : ''}</div>
           <div>
-            <div class="name">${m.name} ${isYou ? '<span class="you" style="font-size:10px;font-weight:600;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:999px;margin-left:6px">Você</span>' : ''}</div>
-            <div class="email">${m.email}</div>
+            <div class="name">${esc(m.name)} ${isYou ? '<span class="you" style="font-size:10px;font-weight:600;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:999px;margin-left:6px">Você</span>' : ''}</div>
+            <div class="email">${esc(m.email)}</div>
             <div style="font-size:11.5px;color:var(--text-soft);margin-top:4px">Último acesso: <b style="color:var(--text)">${m.lastAccess}</b></div>
           </div>
         </div>

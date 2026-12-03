@@ -231,10 +231,10 @@
         <tr onclick="DMPAY_CR.openDrawer('${r.id}')" style="cursor:pointer">
           <td>
             <div class="cr-cell">
-              <div class="cr-avatar" style="background:${tone(cliente)}${hasCustomer ? '' : ';opacity:.5'}">${hasCustomer ? iniciais(cliente) : '?'}</div>
+              <div class="cr-avatar" style="background:${tone(cliente)}${hasCustomer ? '' : ';opacity:.5'}">${hasCustomer ? esc(iniciais(cliente)) : '?'}</div>
               <div>
-                <div class="cr-name" ${hasCustomer ? '' : 'style="color:var(--text-muted);font-style:italic"'}>${cliente}</div>
-                <div class="cr-meta">${meta}</div>
+                <div class="cr-name" ${hasCustomer ? '' : 'style="color:var(--text-muted);font-style:italic"'}>${esc(cliente)}</div>
+                <div class="cr-meta">${esc(meta)}</div>
               </div>
             </div>
           </td>
@@ -278,7 +278,7 @@
     if (subs[3]) subs[3].innerHTML = `recebido este mês`;
 
     const heroSub = document.querySelector('.hero p');
-    if (heroSub) heroSub.innerHTML = `${window.DMPAY_COMPANY.trade_name || window.DMPAY_COMPANY.legal_name} · controle de fiado e cartão a receber · hoje ${brDate(isoToday())}`;
+    if (heroSub) heroSub.innerHTML = `${esc(window.DMPAY_COMPANY.trade_name || window.DMPAY_COMPANY.legal_name)} · controle de fiado e cartão a receber · hoje ${brDate(isoToday())}`;
   }
 
   function atualizaChips() {
@@ -386,8 +386,8 @@
       }
       lista = lista.slice(0, 30); // limita 30 resultados
       const itensHtml = lista.map(c =>
-        `<div class="dmp-ac-item" data-id="${c.id}" data-name="${(c.name || '').replace(/"/g, '&quot;')}">
-          <span>${c.name || '—'}</span>${c.cpf_cnpj ? '<small>' + c.cpf_cnpj + '</small>' : ''}
+        `<div class="dmp-ac-item" data-id="${esc(c.id)}" data-name="${esc(c.name || '')}">
+          <span>${esc(c.name || '—')}</span>${c.cpf_cnpj ? '<small>' + esc(c.cpf_cnpj) + '</small>' : ''}
         </div>`
       ).join('');
       const nenhum = lista.length === 0 ? '<div class="dmp-ac-empty">Nenhum cliente bate com a busca.</div>' : '';
@@ -497,10 +497,10 @@
           </div>
           <div class="dmp-modal-body">
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
-              <div class="cr-avatar" style="background:${tone(cliente)};width:46px;height:46px;font-size:16px">${iniciais(cliente)}</div>
+              <div class="cr-avatar" style="background:${tone(cliente)};width:46px;height:46px;font-size:16px">${esc(iniciais(cliente))}</div>
               <div style="flex:1">
-                <div style="font-weight:600;font-size:15px">${cliente}</div>
-                ${r.customers?.cpf_cnpj ? `<div style="color:var(--text-muted);font-size:12px;font-family:monospace">${r.customers.cpf_cnpj}</div>` : ''}
+                <div style="font-weight:600;font-size:15px">${esc(cliente)}</div>
+                ${r.customers?.cpf_cnpj ? `<div style="color:var(--text-muted);font-size:12px;font-family:monospace">${esc(r.customers.cpf_cnpj)}</div>` : ''}
               </div>
               <span class="badge badge-${STATUS_COLOR[st.s]}">${STATUS_LABEL[st.s]}</span>
             </div>

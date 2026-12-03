@@ -123,19 +123,19 @@
     const semDup = p.parcelas.length === 0;
     let parcRows;
     if (semCP) {
-      parcRows = `<tr><td colspan="3" style="text-align:center;color:var(--warning);font-weight:600;padding:12px">Natureza "${p.nature}" — sem boleto gerado</td></tr>`;
+      parcRows = `<tr><td colspan="3" style="text-align:center;color:var(--warning);font-weight:600;padding:12px">Natureza "${esc(p.nature)}" — sem boleto gerado</td></tr>`;
     } else if (semDup) {
       parcRows = `<tr><td colspan="3" style="text-align:center;color:var(--text-muted);font-style:italic;padding:12px">Parcelas a definir — você informará ao salvar</td></tr>`;
     } else {
       parcRows = p.parcelas.map(par => `<tr>
-        <td>${par.nDup}</td>
+        <td>${esc(par.nDup)}</td>
         <td>${brDate(par.dVenc)}</td>
         <td class="num">${fmtBRL(par.vDup)}</td>
       </tr>`).join('');
     }
     const itensRows = p.itens.slice(0,10).map(i => `<tr>
-      <td><b>${i.description||'—'}</b><div class="tiny" style="color:var(--text-soft)">${i.code||''} · NCM ${i.ncm||'—'}</div></td>
-      <td class="num">${i.quantity}</td>
+      <td><b>${esc(i.description||'—')}</b><div class="tiny" style="color:var(--text-soft)">${esc(i.code||'')} · NCM ${esc(i.ncm||'—')}</div></td>
+      <td class="num">${esc(i.quantity)}</td>
       <td class="num">${fmtBRL(i.unit_price)}</td>
       <td class="num">${fmtBRL(i.total)}</td>
     </tr>`).join('');
@@ -145,12 +145,12 @@
       <div class="prev-card">
         <div class="prev-head">
           <div>
-            <div class="prev-title">${p.fornecedor.legal_name || '—'}</div>
-            <div class="prev-sub">${p.fornecedor.tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ'} ${p.fornecedor.tipo_pessoa === 'PF' ? fmtCPF(p.fornecedor.cpf) : fmtCNPJ(p.fornecedor.cnpj)} ${p.fornecedor.city ? '· '+p.fornecedor.city+'/'+p.fornecedor.state : ''}</div>
+            <div class="prev-title">${esc(p.fornecedor.legal_name || '—')}</div>
+            <div class="prev-sub">${p.fornecedor.tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ'} ${p.fornecedor.tipo_pessoa === 'PF' ? esc(fmtCPF(p.fornecedor.cpf)) : esc(fmtCNPJ(p.fornecedor.cnpj))} ${p.fornecedor.city ? '· '+esc(p.fornecedor.city)+'/'+esc(p.fornecedor.state) : ''}</div>
           </div>
           <div style="text-align:right">
             <div class="prev-value">${fmtBRL(p.total_value)}</div>
-            <div class="prev-sub">NF ${p.number} · série ${p.series} · ${brDate(p.issue_date)}</div>
+            <div class="prev-sub">NF ${esc(p.number)} · série ${esc(p.series)} · ${brDate(p.issue_date)}</div>
           </div>
         </div>
         <div class="prev-section">

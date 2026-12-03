@@ -11,8 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.14.0/dist/umd/lucide.min.js" integrity="sha384-jB6ZXxyEV94yzTxgLMvrwwNbn/pTTqwrMDI+v8FV5o5FnId/yn3DJwSdrDujU9A7" crossorigin="anonymous"></script>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v06021710"></script>
-  <script src="dmpay-version.js?v=v06021710"></script>
+  <script src="js/sentry-init.js?v=v12031532"></script>
+  <script src="dmpay-version.js?v=v12031532"></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
   <style>
@@ -369,8 +369,8 @@
       }).filter(Boolean);
 
       document.getElementById('resumo').innerHTML = `
-        <div class="checklist-item"><i data-lucide="building-2"></i><div><b>${empresa}</b><br><span style="color:var(--text-muted);font-size:12px">${cnpj} · ${regime}</span></div></div>
-        <div class="checklist-item"><i data-lucide="users"></i><div><b>${invites.length} convite${invites.length !== 1 ? 's' : ''}</b><br><span style="color:var(--text-muted);font-size:12px">${invites.join(', ') || 'Nenhum convite agora'}</span></div></div>
+        <div class="checklist-item"><i data-lucide="building-2"></i><div><b>${esc(empresa)}</b><br><span style="color:var(--text-muted);font-size:12px">${esc(cnpj)} · ${esc(regime)}</span></div></div>
+        <div class="checklist-item"><i data-lucide="users"></i><div><b>${invites.length} convite${invites.length !== 1 ? 's' : ''}</b><br><span style="color:var(--text-muted);font-size:12px">${esc(invites.join(', ') || 'Nenhum convite agora')}</span></div></div>
         <div class="checklist-item"><i data-lucide="calendar"></i><div><b>14 dias grátis</b><br><span style="color:var(--text-muted);font-size:12px">Trial sem cartão. Conversamos preço depois.</span></div></div>
       `;
       lucide.createIcons();

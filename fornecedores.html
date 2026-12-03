@@ -224,8 +224,8 @@
     @media (max-width:600px){body{grid-template-columns:1fr}.sidebar{display:none}.kpi-grid{grid-template-columns:repeat(2,1fr)}.drawer{width:100%}.cond-grid{grid-template-columns:1fr}}
   </style>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v06021710"></script>
-  <script src="dmpay-version.js?v=v06021710"></script>
+  <script src="js/sentry-init.js?v=v12031532"></script>
+  <script src="dmpay-version.js?v=v12031532"></script>
   <script src="dmpay-mobile.js" defer></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
@@ -478,7 +478,7 @@
       const prodsHtml = f.products.map(p => `
         <div class="prod-row">
           <div>
-            <div class="prod-name">${p.name}</div>
+            <div class="prod-name">${esc(p.name)}</div>
             <div class="prod-prices">${p.p1} <span class="arrow">→</span> ${p.p2} <span class="arrow">→</span> <span class="current">${p.p3}</span></div>
           </div>
           <div class="prod-var ${p.sev}">${p.var}</div>
@@ -486,7 +486,7 @@
         </div>`).join('');
 
       const condsHtml = f.conditions.map(c => `
-        <div class="cond-item"><span class="k">${c.k}</span><span class="v">${c.v}</span></div>`).join('');
+        <div class="cond-item"><span class="k">${esc(c.k)}</span><span class="v">${esc(c.v)}</span></div>`).join('');
 
       const chartColor = 'var(--accent)';
       const lastIdx = f.values.length - 1;
@@ -495,8 +495,8 @@
         <div class="dr-head-info">
           <div class="dr-avatar-lg" style="background:${f.color}">${f.initials}</div>
           <div class="dr-head-meta">
-            <h4>${f.name}</h4>
-            <p>${f.cnpj} · ${f.city}</p>
+            <h4>${esc(f.name)}</h4>
+            <p>${esc(f.cnpj)} · ${esc(f.city)}</p>
           </div>
         </div>
 

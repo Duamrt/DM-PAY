@@ -185,8 +185,8 @@
       return `
         <tr data-id="${p.id}" onclick="DMPAY_CP.openDrawer('${p.id}')">
           <td><span class="check" role="checkbox" aria-checked="false" tabindex="0" data-row="${p.id}" onclick="event.stopPropagation()"></span></td>
-          <td><div class="supplier"><span class="supplier-avatar tone-${tone(sup)}">${iniciais(sup)}</span><span class="supplier-name">${esc(supShort)}</span></div></td>
-          <td><span class="nf-badge" title="${esc(p.description || '')}">${nfNum}</span></td>
+          <td><div class="supplier"><span class="supplier-avatar tone-${tone(sup)}">${esc(iniciais(sup))}</span><span class="supplier-name">${esc(supShort)}</span></div></td>
+          <td><span class="nf-badge" title="${esc(p.description || '')}">${esc(nfNum)}</span></td>
           <td class="date">${brDate(p.invoices?.issue_date || p.created_at)}</td>
           <td class="date">${brDate(p.due_date)}</td>
           <td>${esc(cat)}</td>
@@ -389,7 +389,7 @@
     body.innerHTML = `
       <div class="drawer-section">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
-          <div class="supplier-avatar tone-${tone(sup)}" style="width:44px;height:44px;font-size:15px;border-radius:10px">${iniciais(sup)}</div>
+          <div class="supplier-avatar tone-${tone(sup)}" style="width:44px;height:44px;font-size:15px;border-radius:10px">${esc(iniciais(sup))}</div>
           <div style="flex:1;min-width:0">
             <div style="font-size:15px;font-weight:600">${esc(sup)}</div>
             <div style="font-size:12px;color:var(--text-muted)">${esc(p.expense_categories?.name || 'Sem categoria')}</div>
@@ -402,11 +402,11 @@
       <div class="drawer-section">
         <h4>Dados</h4>
         <div class="field-row"><span class="k">Vencimento</span><span class="v">${brDate(p.due_date)}</span></div>
-        <div class="field-row"><span class="k">Forma</span><span class="v">${p.payment_method || '—'}</span></div>
+        <div class="field-row"><span class="k">Forma</span><span class="v">${esc(p.payment_method || '—')}</span></div>
         <div class="field-row"><span class="k">Criado em</span><span class="v">${brDate(p.created_at)}</span></div>
         ${p._criado_por_nome ? `<div class="field-row"><span class="k">Lançado por</span><span class="v">${esc(p._criado_por_nome)}</span></div>` : ''}
         ${p.paid_at ? `<div class="field-row"><span class="k">Pago em</span><span class="v">${brDate(p.paid_at)}</span></div>` : ''}
-        ${p.boleto_line ? `<div class="field-row"><span class="k">Linha digitável</span><span class="v mono" style="font-size:11px">${p.boleto_line}</span></div>` : ''}
+        ${p.boleto_line ? `<div class="field-row"><span class="k">Linha digitável</span><span class="v mono" style="font-size:11px">${esc(p.boleto_line)}</span></div>` : ''}
       </div>
     `;
     // Substitui botoes do footer

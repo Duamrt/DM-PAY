@@ -57,7 +57,7 @@
     if (kpis[1]) kpis[1].textContent = '—';
     if (subs[1]) subs[1].innerHTML = 'cadastre faturamento no DRE';
     if (kpis[2]) kpis[2].textContent = prox ? `Dia ${String(prox.due_day).padStart(2,'0')}` : '—';
-    if (subs[2]) subs[2].innerHTML = prox ? `${prox.description} · ${fmtBRL(prox.amount)}` : 'sem próximas';
+    if (subs[2]) subs[2].innerHTML = prox ? `${escapeHtml(prox.description)} · ${fmtBRL(prox.amount)}` : 'sem próximas';
     if (kpis[3]) kpis[3].textContent = count > 0 ? `${count}` : '—';
     if (subs[3]) subs[3].innerHTML = count > 0 ? 'despesas fixas ativas' : 'cadastre pra começar';
     const rodape = document.querySelector('.exp-footer');
@@ -83,7 +83,7 @@
     Object.entries(porCat).forEach(([nome, qtd]) => {
       const chip = document.createElement('span');
       chip.className = 'chip' + (FILTRO_CAT === nome ? ' active' : '');
-      chip.innerHTML = `<span class="chip-dot" style="background:${catColor(nome)}"></span>${nome} · ${qtd}`;
+      chip.innerHTML = `<span class="chip-dot" style="background:${catColor(nome)}"></span>${escapeHtml(nome)} · ${qtd}`;
       chip.addEventListener('click', () => { FILTRO_CAT = nome; render(); });
       toolbar.insertBefore(chip, search);
     });

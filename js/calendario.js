@@ -200,9 +200,9 @@
         <div style="padding:14px 0;border-bottom:1px solid var(--border)">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:10px">
             <div style="flex:1;min-width:0">
-              <div style="font-weight:600;font-size:13.5px">${p.suppliers?.legal_name || p.description || '—'}</div>
-              <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${p.description || ''}</div>
-              ${p.notes ? `<div style="font-size:11px;color:var(--warn);margin-top:3px">📝 ${p.notes}</div>` : ''}
+              <div style="font-weight:600;font-size:13.5px">${esc(p.suppliers?.legal_name || p.description || '—')}</div>
+              <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">${esc(p.description || '')}</div>
+              ${p.notes ? `<div style="font-size:11px;color:var(--warn);margin-top:3px">📝 ${esc(p.notes)}</div>` : ''}
             </div>
             <div style="font-family:'Geist Mono',monospace;font-weight:700;font-size:14px;white-space:nowrap">${fmtBRLfull(p.amount)}</div>
           </div>
@@ -403,7 +403,7 @@
     if (digits.length === 44) barcode44 = digits;
     else if (digits.length === 47) barcode44 = digits.substr(0,4)+digits.substr(32,1)+digits.substr(33,14)+digits.substr(4,5)+digits.substr(10,10)+digits.substr(21,10);
     else barcode44 = digits.substr(0,44);
-    document.getElementById('barcodeOverlayInfo').innerHTML = `<div style="font-weight:600;font-size:14px">${supplier}</div><div style="font-size:20px;font-weight:700;color:#ef4444">${amount}</div>`;
+    document.getElementById('barcodeOverlayInfo').innerHTML = `<div style="font-weight:600;font-size:14px">${esc(supplier)}</div><div style="font-size:20px;font-weight:700;color:#ef4444">${esc(amount)}</div>`;
     try {
       JsBarcode('#barcodeSvgBig', barcode44, { format:'ITF', width:2, height:80, displayValue:false, margin:20, background:'#fff', lineColor:'#000' });
     } catch(e) { console.warn('barcode ampliar:', e); }

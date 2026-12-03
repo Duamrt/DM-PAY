@@ -18,3 +18,10 @@ build/
 AUDIT-DMPAY-*.md
 AUDIT-DMPAY-*.mda
 REVIEW-ARQUITETURA-DMPAY.md
+
+# Understand Anything (analise local, nao subir)
+.ua/
+.understand-anything/
+
+# Backups locais de dados (nunca subir)
+.backups/

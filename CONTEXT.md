@@ -22,7 +22,7 @@ SaaS B2B de controle financeiro para mercados, farmácias, autopeças.
 | Repo local | `~/dmpay/` e `~/OneDrive/Documentos/DM PAY/` (Codex) |
 | URL produção | `dmpayapp.com.br` |
 | Preview | `https://duamrt.github.io/DM-PAY/` |
-| Agente DmSync | Python em `C:\ProgramData\Microsoft\DmSync\` no SERVLIBERATO |
+| Agente DmSync | Python em `C:\ProgramData\Microsoft\DmSync\` no servidor do cliente |
 
 **NUNCA push manual** — `deploy.sh` é obrigatório (cache busting do SW).
 
@@ -30,11 +30,10 @@ SaaS B2B de controle financeiro para mercados, farmácias, autopeças.
 
 ## Cliente piloto ativo
 
-**Supermercado Liberato** (Jupi-PE, CNPJ 01.056.558/0001-51)  
-- ~R$ 960k/mês vendas, ~R$ 576k/mês compras  
-- ERP: iCommerce (SQL Server 2017 — SERVLIBERATO)  
-- Reginaldo (dono, mobile, só consulta) + Mikael (admin, desktop, lança boletos)  
-- Contrato: R$ 1.500 implantação + R$ 399/mês via Asaas recorrente  
+Supermercado (cliente piloto). Dados de identificação, faturamento, contrato e contatos
+ficam fora do repositório (repo público) — ver anotações internas.
+- ERP: iCommerce (SQL Server 2017, servidor local da loja)
+- Perfis: dono (mobile, só consulta) + admin (desktop, lança boletos)
 
 ---
 
@@ -65,17 +64,17 @@ SaaS B2B de controle financeiro para mercados, farmácias, autopeças.
 4. XSS armazenado em fornecedores/alertas/mobile/configuracoes (função `esc()`) ✅
 5. Banco aceitava amount negativo (4 CHECK constraints) ✅
 6. Signup público via bypass (`dmp_signup_allowlist` + trigger profundidade) ✅
-7. Service Role plaintext no PC da Liberato (env var Machine scope + chave rotacionada) ✅
+7. Service Role plaintext no PC do cliente piloto (env var Machine scope + chave rotacionada) ✅
 8. Frontend XSS em produção (deploy `v05101253`) ✅
 
-### Onda 0 Mikael — entregue 2026-05-17 (v05171204)
+### Onda 0 (operador) — entregue 2026-05-17 (v05171204)
 Card vermelho "Fluxo de Caixa Torto" na home mobile (`mobile.html`).  
 - **RPC `get_payables_situation(p_company_id, p_today)`** — retorna vencidos_count, vencidos_total, dias_sem_baixa, ultimo_baixador_email, baixas_mes, operador_phone, operador_name. SECURITY INVOKER, só `authenticated`.  
 - Card aparece no topo do `viewResumo` com botão "Falar com operador" (wa.me com mensagem dinâmica).  
 - Fallback safe: se RPC erro ou 0 vencidos → card oculto.  
-- Dados Liberato no deploy: 235 boletos vencidos = R$ 445.835, 14 dias sem baixa.  
+- Validado com dados reais do cliente piloto no deploy.  
 
-**Estratégia:** mostrar erro operacional em R$ de impacto pro dono — nunca acusar o Mikael diretamente.
+**Estratégia:** mostrar erro operacional em R$ de impacto pro dono — nunca acusar o operador diretamente.
 
 ### Lockdown REVOKE EXECUTE anon (2026-06-01)
 Funções trigger do DM Pay tiveram `REVOKE EXECUTE FROM PUBLIC,anon,authenticated` aplicado.  
@@ -90,7 +89,7 @@ Funções retornam contexto `trigger` — chamada direta retorna erro mas é in�
 | 1 | WhatsApp diário automático (Evolution API + pg_cron 06:15) | Alta |
 | 2 | Wizard onboarding 5 passos (obrigatório antes do 2º cliente) | Alta |
 | 3 | Investigar `CUPOM_FISCAL_RECEBIMENTOS` (vendas atuais PDV iCommerce) | Média |
-| 4 | Onda 1 Mikael (observar impacto da Onda 0 antes de iniciar) | Aguardando |
+| 4 | Onda 1 (operador) (observar impacto da Onda 0 antes de iniciar) | Aguardando |
 | 5 | Hotmail Graph para leitura NF-e por e-mail | Backlog |
 | 6 | MFA para usuários além do admin | Backlog |
 | 7 | Headers HTTP segurança (HSTS, X-Content-Type) via Cloudflare | Backlog |
@@ -142,11 +141,11 @@ Funções retornam contexto `trigger` — chamada direta retorna erro mas é in�
 - **`closeDrawer`:** privado em IIFE — usar `DMPAY_CP.closeDrawer()` ou `window.closeDrawer = closeDrawer`
 - **`unsafe-inline` em `script-src` é necessário** — DM Pay tem inline event handlers em massa nos HTMLs
 
-### Agente DmSync (SERVLIBERATO)
+### Agente DmSync (servidor do cliente)
 - **pyodbc + datetime:** passar objeto `datetime` diretamente, NUNCA string ISO (quebra no SQL Server com locale BR)
 - **VENDAS iCommerce parou em 06/01/2023** — vendas atuais do PDV vão para `CUPOM_FISCAL_RECEBIMENTOS`
 - **Tarefa Windows silent:** usar `pythonw.exe`, não `python.exe`
-- **Filtro `own_cnpj`:** 73 NF-es do CNPJ `01056558000151` (próprio Reginaldo) são bloqueadas no sync
+- **Filtro `own_cnpj`:** NF-es emitidas pelo próprio CNPJ do cliente são bloqueadas no sync
 
 ### Tela Vendas (CRÍTICA — não quebrar)
 - Card lateral: 5 linhas fixas (Dinheiro, Crédito, Débito, PIX, Fiado) + Troco condicional
@@ -167,7 +166,7 @@ Funções retornam contexto `trigger` — chamada direta retorna erro mas é in�
 004 — boleto line validation
 005 — audit_log uuid + ip
 019 — asaas billing extras
-020 — get_payables_situation (RPC Onda 0 Mikael — versionada retroativamente 2026-06-02)
+020 — get_payables_situation (RPC Onda 0 (operador) — versionada retroativamente 2026-06-02)
 (+ migrations segurança 2026-05-10 via SQL direto, ainda sem arquivo)
 ```
 
@@ -201,8 +200,8 @@ Funções retornam contexto `trigger` — chamada direta retorna erro mas é in�
 Isso serve de base para qualquer frente seguinte sem risco de editar o que não deve.
 
 Alternativas se quiser ir direto pra uma feature:
-- `"WhatsApp diário"` — próximo item mais valioso pro Reginaldo
-- `"Validar Onda 0 Mikael"` — verificar se o card `get_payables_situation` está funcionando com dados reais de hoje
+- `"WhatsApp diário"` — próximo item mais valioso pro dono
+- `"Validar Onda 0 (operador)"` — verificar se o card `get_payables_situation` está funcionando com dados reais de hoje
 - `"Auditar divergência Obsidian vs código"` — Obsidian parou em 2026-05-03, código foi muito mais longe
 
 ---

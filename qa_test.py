@@ -1,15 +1,36 @@
 """
 QA DM Pay — verifica carregamento, erros JS, e testa botões não-destrutivos.
-Conta: duam@edreng.com.br (DM Stack Master)
+
+Credenciais NUNCA ficam no código. Defina no arquivo .env (fora do git) ou no ambiente:
+  QA_BASE=https://dmpayapp.com.br        (ou http://localhost:5679 para testar local)
+  QA_EMAIL=<conta de teste, perfil só visualização, empresa de teste>
+  QA_PASSWORD=<senha da conta de teste>
 """
-import sys, io
+import sys, io, os
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 from playwright.sync_api import sync_playwright
 import time
 
-BASE  = "https://duamrt.github.io/DM-PAY"
-EMAIL = "duam@edreng.com.br"
-PASS  = "admin123"
+
+def _load_dotenv(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")):
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip())
+
+
+_load_dotenv()
+BASE  = os.environ.get("QA_BASE", "https://dmpayapp.com.br").rstrip("/")
+EMAIL = os.environ.get("QA_EMAIL")
+PASS  = os.environ.get("QA_PASSWORD")
+if not EMAIL or not PASS:
+    print("Defina QA_EMAIL e QA_PASSWORD no .env (fora do git) antes de rodar.")
+    sys.exit(2)
 
 # Palavras que indicam botão destrutivo ou de navegação — pula
 SKIP = {
@@ -59,11 +80,11 @@ with sync_playwright() as p:
     setup = ctx.new_page()
     setup.goto(f"{BASE}/login.html", wait_until="domcontentloaded", timeout=15000)
     time.sleep(2)
-    session = setup.evaluate(f"""async()=>{{
-        const r = await sb.auth.signInWithPassword({{email:'{EMAIL}',password:'{PASS}'}});
+    session = setup.evaluate("""async([email, password])=>{
+        const r = await sb.auth.signInWithPassword({email, password});
         if(r.error) return null;
         return r.data.session;
-    }}""")
+    }""", [EMAIL, PASS])
     if not session:
         print("FALHA no login"); browser.close(); exit(1)
     access_token   = session["access_token"]
@@ -87,7 +108,7 @@ with sync_playwright() as p:
             page.goto(f"{BASE}/{slug}", wait_until="domcontentloaded", timeout=10000)
             # Injeta token no localStorage para o Supabase reconhecer
             page.evaluate(f"""()=>{{
-                const key = 'sb-ufxldjdppaonskxhmosi-auth-token';
+                const key = 'dmpay-auth';
                 localStorage.setItem(key, JSON.stringify({{
                     access_token:'{access_token}',
                     refresh_token:'{refresh_token}',

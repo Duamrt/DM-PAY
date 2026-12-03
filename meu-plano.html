@@ -133,8 +133,8 @@
     }
   </style>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v06021710"></script>
-  <script src="dmpay-version.js?v=v06021710"></script>
+  <script src="js/sentry-init.js?v=v12031532"></script>
+  <script src="dmpay-version.js?v=v12031532"></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/auth-guard.js"></script>
@@ -286,6 +286,8 @@
     let alertHtml = '';
     if (a?.status === 'pendente') {
       alertHtml = `<div class="alert warn"><i data-lucide="clock"></i><span>Assinatura criada — <b>pagamento pendente</b>. Clique em "Pagar agora" para concluir. O acesso só é liberado após a confirmação.</span></div>`;
+    } else if (status === 'trial' && trial_ate && trial_ate < new Date()) {
+      alertHtml = `<div class="alert danger"><i data-lucide="ban"></i><span>Seu período gratuito terminou e o acesso foi pausado. Fale com a equipe DM Pay para ativar seu plano — seus dados continuam guardados.</span></div>`;
     } else if (status === 'trial') {
       alertHtml = `<div class="alert info"><i data-lucide="info"></i><span>Você está no período gratuito. <b>${diasRestantes} dia${diasRestantes !== 1 ? 's' : ''}</b> restante${diasRestantes !== 1 ? 's' : ''}. Assine agora para não perder o acesso.</span></div>`;
     } else if (status === 'atrasada') {
@@ -311,7 +313,7 @@
         <div class="card">
           <div class="card-head"><span class="card-label">Pagamento</span></div>
           <div class="info-row"><span class="info-label">Método</span><span class="info-val">${fmtForma(a.forma_pagamento)}</span></div>
-          ${a.cartao_bandeira ? `<div class="info-row"><span class="info-label">Cartão</span><span class="info-val">${a.cartao_bandeira} ···· ${a.cartao_ultimos_digitos || '****'}</span></div>` : ''}
+          ${a.cartao_bandeira ? `<div class="info-row"><span class="info-label">Cartão</span><span class="info-val">${esc(a.cartao_bandeira)} ···· ${esc(a.cartao_ultimos_digitos || '****')}</span></div>` : ''}
           ${a.ultimo_pagamento_em ? `<div class="info-row"><span class="info-label">Último pagamento</span><span class="info-val">${fmtData(a.ultimo_pagamento_em.slice(0,10))}</span></div>` : ''}
           <div class="actions">
             <button class="btn btn-outline" onclick="trocarCartao()"><i data-lucide="credit-card"></i> Trocar forma de pagamento</button>
@@ -358,6 +360,7 @@
         body: JSON.stringify({ company_id: _company.id, plan: _planoSel, valor: _valorSel, forma_pagamento: 'UNDEFINED' })
       });
       const d = await res.json();
+      if (res.status === 403) throw new Error('A ativação do plano é feita pela equipe DM Pay. Fale com a gente pelo WhatsApp de suporte.');
       if (!res.ok) throw new Error(d.message || d.error || 'Erro desconhecido');
       if (d.invoice_url) {
         toast('Assinatura gerada! Abrindo link de pagamento...');

@@ -117,7 +117,7 @@
     // Bolha 1 — saudação (sempre)
     bubs.push(`
       <div class="wa-bubble received">
-        <span class="wa-ttl"><span class="wa-emoji">🌅</span> ${saud()}, ${nome}!</span>
+        <span class="wa-ttl"><span class="wa-emoji">🌅</span> ${saud()}, ${esc(nome)}!</span>
         ${dtStr.charAt(0).toUpperCase()+dtStr.slice(1)}.
         <div class="wa-time">${hora}</div>
       </div>`);
@@ -128,7 +128,7 @@
       const resto = pags.length - top5.length;
       const listHtml = top5.map(p => {
         const n = p.suppliers?.trade_name||p.suppliers?.legal_name||p.description||'—';
-        return `<li><span>${n.length>24?n.slice(0,21)+'…':n}</span><span>${fmt(p.amount)}</span></li>`;
+        return `<li><span>${esc(n.length>24?n.slice(0,21)+'…':n)}</span><span>${fmt(p.amount)}</span></li>`;
       }).join('');
       const restoHtml = resto>0
         ? `<li style="opacity:.7"><span>+ ${resto} boleto${resto>1?'s':''}</span><span>—</span></li>` : '';
@@ -183,7 +183,7 @@
     if (flags.pagos_ontem) {
       const listPago = pagos.slice(0,3).map(p => {
         const n = p.suppliers?.trade_name||p.suppliers?.legal_name||p.description||'—';
-        return `<li><span>${n.length>24?n.slice(0,21)+'…':n}</span><span>${fmt(p.amount)}</span></li>`;
+        return `<li><span>${esc(n.length>24?n.slice(0,21)+'…':n)}</span><span>${fmt(p.amount)}</span></li>`;
       }).join('');
       bubs.push(`
         <div class="wa-bubble received">

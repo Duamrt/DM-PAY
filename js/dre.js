@@ -329,7 +329,7 @@
     const disc = document.querySelector('.disclaimer div');
     if (disc) {
       const taxNote = taxReal
-        ? `Deduções fiscais <b>reais</b> (lançadas pelo contador${taxes.notes ? ' — ' + taxes.notes : ''}).`
+        ? `Deduções fiscais <b>reais</b> (lançadas pelo contador${taxes.notes ? ' — ' + esc(taxes.notes) : ''}).`
         : `Deduções fiscais <b>estimadas</b> — ICMS ${(ICMS_EST*100).toFixed(1)}% · PIS ${(PIS_EST*100).toFixed(2)}% · COFINS ${(COF_EST*100).toFixed(1)}%. <a href="#" onclick="DMPAY_DRE.lancarImpostos();return false" style="color:var(--warn);font-weight:600">Lançar valores reais →</a>`;
       const cmvNote = cmv > 0
         ? `CMV: <b>R$ ${fmt(cmv)}</b>${cmvEhReal ? ' <span style="color:var(--ok);font-size:0.85em">● custo do vendido (PDV)</span>' : ' · compras do período'}.`
@@ -469,7 +469,7 @@
     } else {
       list.innerHTML = items.map(i => `
         <div class="drill-item">
-          <span class="drill-item-name">${i.name}</span>
+          <span class="drill-item-name">${esc(i.name)}</span>
           <span class="drill-item-val">${i.val}</span>
         </div>`).join('');
     }
@@ -712,7 +712,7 @@
           `style="display:inline-block;${isGrand ? 'color:#ff4444;' : 'color:#cc0000;'}font-weight:700"` : '';
 
         return `<tr style="background:${bg};${border}">
-          <td style="padding:${isItem?'4px 8px 4px 24px':'5.5px 8px'};font-size:${fontSize};color:${labelColor};font-weight:${fontW||'400'};border-right:1px solid #ddd;text-transform:${isGrand?'uppercase':'none'}">${isGrand ? `<span style="color:${isNeg?'#ff4444':'#00cc66'}">${l.label}</span>` : l.label}</td>
+          <td style="padding:${isItem?'4px 8px 4px 24px':'5.5px 8px'};font-size:${fontSize};color:${labelColor};font-weight:${fontW||'400'};border-right:1px solid #ddd;text-transform:${isGrand?'uppercase':'none'}">${isGrand ? `<span style="color:${isNeg?'#ff4444':'#00cc66'}">${esc(l.label)}</span>` : esc(l.label)}</td>
           <td style="padding:5.5px 10px;text-align:right;font-size:${fontSize};color:${isGrand?(isNeg?'#ff4444':'#00cc66'):valColor};font-weight:${fontW||'400'};border-right:1px solid #ddd;font-variant-numeric:tabular-nums;white-space:nowrap">${isGrand && displayVal ? `<span ${negBox}>${displayVal}</span>` : (emptyRow ? '' : displayVal)}</td>
           <td style="padding:5.5px 8px;text-align:right;font-size:10px;color:#888;white-space:nowrap">${l.pct}</td>
         </tr>`;
@@ -746,7 +746,7 @@
       const qrUrl  = `https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${qrData}&bgcolor=ffffff&color=0a1628&margin=4`;
 
       const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
-<title>DRE — ${empresa} — ${periodo}</title>
+<title>DRE — ${esc(empresa)} — ${periodo}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -834,7 +834,7 @@
     </div>
   </div>
   <div class="placa-right">
-    <div class="placa-empresa">${empresa}</div>
+    <div class="placa-empresa">${esc(empresa)}</div>
     <div class="placa-periodo">${periodo}</div>
     <div class="placa-badge">${modo}</div>
   </div>
@@ -887,7 +887,7 @@
         const pct = rlNum ? (f.val / parseVal(v('v-cmv')) * 100).toFixed(1) : '—';
         const bg  = i % 2 === 0 ? '#fff' : '#f8fafc';
         return `<tr style="background:${bg};border-bottom:1px solid #e2e8f0">
-          <td style="padding:5px 10px;font-size:10px;color:#1e293b;border-right:1px solid #e2e8f0"><span style="color:#94a3b8;margin-right:8px;font-size:9px">${String(i+1).padStart(2,'0')}</span>${f.nome}</td>
+          <td style="padding:5px 10px;font-size:10px;color:#1e293b;border-right:1px solid #e2e8f0"><span style="color:#94a3b8;margin-right:8px;font-size:9px">${String(i+1).padStart(2,'0')}</span>${esc(f.nome)}</td>
           <td style="padding:5px 10px;text-align:right;font-size:10px;font-weight:600;color:#0a1628;border-right:1px solid #e2e8f0;font-variant-numeric:tabular-nums">${fmt(f.val)}</td>
           <td style="padding:5px 10px;text-align:right;font-size:9px;color:#64748b">${pct}%</td>
         </tr>`;
@@ -910,7 +910,7 @@
   <span class="footer-engine">⚙ PROCESSADO VIA DM PAY ENGINE v2.0</span>
   <div class="footer-right">
     <div class="footer-meta">
-      <div>${empresa} · ${periodo}</div>
+      <div>${esc(empresa)} · ${periodo}</div>
       <div style="color:#1e3a8a">dmpayapp.com.br</div>
     </div>
     <div class="qr-box"><img src="${qrUrl}" width="52" height="52" alt="QR DRE"></div>

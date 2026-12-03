@@ -656,7 +656,7 @@ window.DMPAY_CAIXAS = (() => {
     Object.values(pdvs).forEach(p => { p.ops = Object.values(p.ops); });
 
     body.innerHTML = Object.entries(pdvs).map(([pdvId, p], i) => `
-      <div class="pdv-row" onclick="DMPAY_CAIXAS.toggle('ops-${pdvId}')">
+      <div class="pdv-row" onclick="DMPAY_CAIXAS.toggle('ops-${esc(pdvId)}')">
         <div class="pdv-row-head">
           <div class="pdv-badge">${i+1}</div>
           <div class="pdv-nome">${esc(p.nome)}</div>
@@ -664,7 +664,7 @@ window.DMPAY_CAIXAS = (() => {
           <div class="pdv-total">${fmt(p.total)}</div>
         </div>
       </div>
-      <div class="pdv-ops" id="ops-${pdvId}">
+      <div class="pdv-ops" id="ops-${esc(pdvId)}">
         ${p.ops.sort((a,b) => b.total - a.total).map(op => `
           <div class="pdv-op-row">
             <div class="pdv-op-nome">${esc(op.nome)}</div>

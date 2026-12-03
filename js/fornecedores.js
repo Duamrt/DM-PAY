@@ -104,16 +104,16 @@ window._FORN_render = function() {
     var color = _fornAvatarColor(nm), ini = _fornInitials(nm);
     var nameHtml = isPlaceholder
       ? '<span style="color:var(--text-muted)">SEM RAZÃO SOCIAL</span>'
-      : '<span>'+nm+'</span>';
+      : '<span>'+esc(nm)+'</span>';
     var isRec = f.monthly.filter(function(v){return v>0;}).length >= 2;
     var badgeRec = isRec ? '<span style="font-size:10px;background:var(--success-soft);color:var(--success);padding:2px 7px;border-radius:999px;font-weight:600;margin-left:6px;white-space:nowrap">recorrente</span>' : '';
     var t30html = f.t30 > 0 ? _fornFmtBRL(f.t30) : '<span style="color:var(--text-soft)">—</span>';
     var sid = f.s.id.replace(/'/g,"\\'");
     return '<tr onclick="window._FORN_openDrawer(\''+sid+'\')">'
       +'<td><div class="forn-cell">'
-      +'<div class="forn-avatar" style="background:'+color+'">'+ini+'</div>'
+      +'<div class="forn-avatar" style="background:'+color+'">'+esc(ini)+'</div>'
       +'<div><div class="forn-name" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px">'+nameHtml+badgeRec+'</div>'
-      +'<div class="forn-cnpj">'+_fornFmtCNPJ(f.s.cnpj)+'</div></div>'
+      +'<div class="forn-cnpj">'+esc(_fornFmtCNPJ(f.s.cnpj))+'</div></div>'
       +'</div></td>'
       +'<td><span class="cat-chip cat-diversos">—</span></td>'
       +'<td><div>'+_fornFmtDate(f.ultima)+'</div><div class="tiny-date">'+f.invs.length+' NF-e</div></td>'
@@ -149,8 +149,8 @@ window._FORN_openDrawer = function(supId) {
   var contactHtml = '';
   if (f.s.email || f.s.phone) {
     contactHtml = '<div class="dr-section"><div class="dr-section-title"><i data-lucide="phone"></i> Contato</div><div class="cond-grid">'
-      +(f.s.email?'<div class="cond-item"><span class="k">E-mail</span><span class="v" style="font-size:11px;word-break:break-all">'+f.s.email+'</span></div>':'')
-      +(f.s.phone?'<div class="cond-item"><span class="k">Telefone</span><span class="v">'+f.s.phone+'</span></div>':'')
+      +(f.s.email?'<div class="cond-item"><span class="k">E-mail</span><span class="v" style="font-size:11px;word-break:break-all">'+esc(f.s.email)+'</span></div>':'')
+      +(f.s.phone?'<div class="cond-item"><span class="k">Telefone</span><span class="v">'+esc(f.s.phone)+'</span></div>':'')
       +'</div></div>';
   }
   var monthLabels = f.months6.map(function(mh,i){
@@ -159,8 +159,8 @@ window._FORN_openDrawer = function(supId) {
   }).join('');
   document.getElementById('dr-title').textContent = nm;
   document.getElementById('dr-body').innerHTML =
-    '<div class="dr-head-info"><div class="dr-avatar-lg" style="background:'+color+'">'+ini+'</div>'
-    +'<div class="dr-head-meta"><h4>'+nm+'</h4><p>'+_fornFmtCNPJ(f.s.cnpj)+'</p></div></div>'
+    '<div class="dr-head-info"><div class="dr-avatar-lg" style="background:'+color+'">'+esc(ini)+'</div>'
+    +'<div class="dr-head-meta"><h4>'+esc(nm)+'</h4><p>'+esc(_fornFmtCNPJ(f.s.cnpj))+'</p></div></div>'
     +'<div class="dr-stats">'
     +'<div class="dr-stat"><div class="dr-stat-label">Compras 6 meses</div><div class="dr-stat-value">'+_fornFmtBRL(total6m)+'</div><div class="dr-stat-sub">via NF-e de entrada</div></div>'
     +'<div class="dr-stat"><div class="dr-stat-label">NF-e registradas</div><div class="dr-stat-value">'+f.invs.length+'</div><div class="dr-stat-sub">no banco de dados</div></div>'

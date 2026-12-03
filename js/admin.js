@@ -104,7 +104,7 @@
       const quando = fmtAgo(a.updated_at);
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#7f1d1d22;border:1px solid #dc262644;border-radius:8px;margin-bottom:6px">
         <span style="font-size:13px"><strong style="color:#f87171">⚠ ${esc(nome)}</strong> — ${esc(a.message)} <span style="color:var(--text-muted);font-size:11px">(${quando})</span></span>
-        <button onclick="resolveAlert('${a.id}')" style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid #dc2626;background:transparent;color:#f87171;cursor:pointer">Resolver</button>
+        <button onclick="resolveAlert('${esc(a.id)}')" style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid #dc2626;background:transparent;color:#f87171;cursor:pointer">Resolver</button>
       </div>`;
     }).join('');
     alertsBanner.style.display = 'block';
@@ -145,19 +145,19 @@
       return `<tr class="tenant-row">
         <td>
           <div style="font-weight:600;font-size:13px">${esc(nome)}</div>
-          <div style="font-size:11px;color:var(--text-muted)">${cidade}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${esc(cidade)}</div>
         </td>
         <td>
-          <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:${planBadge}22;color:${planBadge}">${c.plan}</span>
+          <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:${planBadge}22;color:${planBadge}">${esc(c.plan)}</span>
           ${trialInfo}
         </td>
         <td>
-          <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:${c.status === 'ativa' ? 'var(--success-soft)' : 'var(--warn-soft)'};color:${c.status === 'ativa' ? 'var(--success)' : 'var(--warn)'}">${c.status}</span>
+          <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:${c.status === 'ativa' ? 'var(--success-soft)' : 'var(--warn-soft)'};color:${c.status === 'ativa' ? 'var(--success)' : 'var(--warn)'}">${esc(c.status)}</span>
         </td>
         <td>
           <div style="display:flex;align-items:center;gap:6px">
             <span style="width:8px;height:8px;border-radius:50%;background:${dotColor};display:inline-block;flex-shrink:0"></span>
-            <span style="font-size:12.5px">${st.label}</span>
+            <span style="font-size:12.5px">${esc(st.label)}</span>
           </div>
           <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${fmtAgo(lastSync)}</div>
         </td>
@@ -284,13 +284,13 @@ async function deleteCompany() {
     danger: true, okLabel: 'Sim, excluir', cancelLabel: 'Cancelar'
   });
   if (!confirm1) return;
-  const confirm2 = await DMPAY_UI.confirm({
+  const confirm2 = await DMPAY_UI.open({
     title: 'Confirmar exclusão definitiva',
     desc: `Digite "excluir ${nome}" no campo abaixo para confirmar.`,
-    danger: true, okLabel: 'Excluir para sempre', cancelLabel: 'Cancelar',
+    danger: true, submitLabel: 'Excluir para sempre', cancelLabel: 'Cancelar',
     fields: [{ key: 'confirmacao', label: 'Confirmação', placeholder: `excluir ${nome}` }],
     onSubmit: (v) => {
-      if (v.confirmacao.toLowerCase() !== `excluir ${nome.toLowerCase()}`)
+      if ((v.confirmacao || '').toLowerCase() !== `excluir ${nome.toLowerCase()}`)
         throw new Error('Texto não confere — exclusão cancelada');
     }
   });

@@ -50,6 +50,9 @@
   if (document.head) injectStyle();
   else document.addEventListener('DOMContentLoaded', injectStyle);
 
+  // Escape local: títulos, textos e valores podem vir do banco/XML (evita XSS)
+  function e(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
   function open({ title, desc, fields, submitLabel, cancelLabel, danger, onSubmit }) {
     injectStyle();
     return new Promise((resolve) => {
@@ -59,30 +62,30 @@
 
       const fieldsHtml = (fields || []).map((f, i) => `
         <div class="dmp-field">
-          <label for="dmp-f-${i}">${f.label || ''}</label>
+          <label for="dmp-f-${i}">${e(f.label)}</label>
           ${f.options
-            ? `<select id="dmp-f-${i}" data-key="${f.key}">${f.options.map(o=>`<option value="${o.value}"${o.value===String(f.value||'')?` selected`:``}>${o.label}</option>`).join('')}</select>`
+            ? `<select id="dmp-f-${i}" data-key="${e(f.key)}">${f.options.map(o=>`<option value="${e(o.value)}"${o.value===String(f.value||'')?` selected`:``}>${e(o.label)}</option>`).join('')}</select>`
             : f.multiline
-              ? `<textarea id="dmp-f-${i}" data-key="${f.key}" placeholder="${f.placeholder||''}">${f.value||''}</textarea>`
-              : `<input id="dmp-f-${i}" data-key="${f.key}" type="${f.type||'text'}" placeholder="${f.placeholder||''}" value="${(f.value||'').toString().replace(/"/g,'&quot;')}" ${f.maxlength?'maxlength="'+f.maxlength+'"':''} ${f.required?'required':''}>`
+              ? `<textarea id="dmp-f-${i}" data-key="${e(f.key)}" placeholder="${e(f.placeholder)}">${e(f.value)}</textarea>`
+              : `<input id="dmp-f-${i}" data-key="${e(f.key)}" type="${e(f.type||'text')}" placeholder="${e(f.placeholder)}" value="${e(f.value)}" ${f.maxlength?'maxlength="'+f.maxlength+'"':''} ${f.required?'required':''}>`
           }
-          ${f.hint ? `<div class="hint">${f.hint}</div>` : ''}
+          ${f.hint ? `<div class="hint">${e(f.hint)}</div>` : ''}
         </div>`).join('');
 
       const _uid = Math.random().toString(36).slice(2,8);
       bg.innerHTML = `
         <div class="dmp-modal" role="dialog" aria-modal="true" aria-labelledby="dmp-modal-title-${_uid}">
           <div class="dmp-modal-head">
-            <h3 id="dmp-modal-title-${_uid}">${title||'Confirmação'}</h3>
-            ${desc ? `<p>${desc}</p>` : ''}
+            <h3 id="dmp-modal-title-${_uid}">${e(title||'Confirmação')}</h3>
+            ${desc ? `<p>${e(desc)}</p>` : ''}
           </div>
           <div class="dmp-modal-body">
             ${fieldsHtml}
             <div class="dmp-err" id="dmp-err"></div>
           </div>
           <div class="dmp-modal-foot">
-            ${cancelLabel !== false ? `<button class="dmp-btn dmp-btn-ghost" data-act="cancel">${cancelLabel||'Cancelar'}</button>` : ''}
-            <button class="dmp-btn ${danger?'dmp-btn-danger':'dmp-btn-primary'}" data-act="ok">${submitLabel||'Confirmar'}</button>
+            ${cancelLabel !== false ? `<button class="dmp-btn dmp-btn-ghost" data-act="cancel">${e(cancelLabel||'Cancelar')}</button>` : ''}
+            <button class="dmp-btn ${danger?'dmp-btn-danger':'dmp-btn-primary'}" data-act="ok">${e(submitLabel||'Confirmar')}</button>
           </div>
         </div>`;
       document.body.appendChild(bg);
