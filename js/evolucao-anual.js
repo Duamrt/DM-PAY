@@ -78,11 +78,17 @@
       if (matriz[ano]) matriz[ano][mes] = val;
     }
 
+    // Mês em andamento é parcial: aparece na tabela, mas fica fora de
+    // melhor/pior mês, crescimento e projeção (senão vira "mês mais fraco").
+    const matrizCalc = {};
+    for (const ano of anos) matrizCalc[ano] = matriz[ano].slice();
+    if (matrizCalc[anoAtual]) matrizCalc[anoAtual][mesAtual] = null;
+
     // Calcula crescimento YoY por mês (comparando com ano anterior)
     // Para cada ano, calcula % vs ano anterior nos meses onde ambos têm dado
     function calcGrowth(ano, mes) {
-      const vAtual = matriz[ano]?.[mes];
-      const vAnterior = matriz[ano - 1]?.[mes];
+      const vAtual = matrizCalc[ano]?.[mes];
+      const vAnterior = matrizCalc[ano - 1]?.[mes];
       if (!vAtual || !vAnterior || vAnterior === 0) return null;
       return ((vAtual - vAnterior) / vAnterior) * 100;
     }
@@ -97,8 +103,8 @@
       if (!crescimentos.length) return null;
       const mediaG = crescimentos.reduce((a, b) => a + b, 0) / crescimentos.length;
       // Usa 2026 como base; se ainda não há dado (meses futuros), usa 2025 como fallback
-      const base2026 = matriz[2026]?.[mes];
-      const base2025 = matriz[2025]?.[mes];
+      const base2026 = matrizCalc[2026]?.[mes];
+      const base2025 = matrizCalc[2025]?.[mes];
       const base = base2026 || base2025;
       if (!base) return null;
       return base * (1 + mediaG / 100);
@@ -116,7 +122,7 @@
     let totalYoY = []; // crescimentos anuais completos (todos os meses)
 
     for (let m = 1; m <= 12; m++) {
-      const v2026 = matriz[anoAtual]?.[m] || matriz[2026]?.[m] || 0;
+      const v2026 = matrizCalc[anoAtual]?.[m] || matrizCalc[2026]?.[m] || 0;
       if (v2026 > melhorMes.val) melhorMes = { val: v2026, label: MESES_LONGO[m - 1] };
       if (v2026 > 0 && v2026 < piorMes.val) piorMes = { val: v2026, label: MESES_LONGO[m - 1] };
     }
@@ -135,15 +141,24 @@
     // Total projetado 2027
     const total2027 = proj2027.slice(1).reduce((a, b) => a + (b || 0), 0);
     const total2026 = Object.values(matriz[2026] || []).reduce((a, b) => a + (b || 0), 0);
+    // Comparação justa: só os meses fechados de 2026 contra os mesmos meses projetados de 2027
+    let fech2026 = 0, proj2027Comp = 0, nFech = 0, ultFech = 0;
+    for (let m = 1; m <= 12; m++) {
+      const v = matrizCalc[2026]?.[m];
+      if (v && proj2027[m]) { fech2026 += v; proj2027Comp += proj2027[m]; nFech++; ultFech = m; }
+    }
+    const temParcial = anoAtual === 2026 && (matriz[2026]?.[mesAtual] || 0) > 0;
 
-    renderKPIs(melhorMes, piorMes, mediaCrescimento, total2027, total2026);
+    renderKPIs(melhorMes, piorMes, mediaCrescimento, total2027, total2026, temParcial ? mesAtual : null);
 
     // ── Banner projeção ───────────────────────────────────────────────────
-    if (total2027 > 0 && total2026 > 0) {
-      const delta = ((total2027 - total2026) / total2026) * 100;
+    if (total2027 > 0 && fech2026 > 0) {
+      const delta = ((proj2027Comp - fech2026) / fech2026) * 100;
+      const periodo = nFech === 12 ? '2026' : `jan–${MESES_CURTO[ultFech - 1].toLowerCase()} de 2026`;
       const banner = document.getElementById('projecao-banner');
       const texto = document.getElementById('projecao-texto');
-      texto.innerHTML = `<b>Projeção 2027: ${fmtK(total2027)}</b> — crescimento estimado de ${pctStr(delta)} sobre 2026 (${fmtK(total2026)}). Baseado na média dos últimos 3 anos por mês.`;
+      texto.innerHTML = `<b>Projeção 2027: ${fmtK(total2027)}</b> — crescimento estimado de ${pctStr(delta)} sobre os mesmos meses de ${periodo} (${fmtK(fech2026)}). Baseado na média de crescimento dos últimos 3 anos por mês.` +
+        (temParcial ? ` ${MESES_LONGO[mesAtual - 1]} de ${anoAtual} está em andamento e não entra no cálculo.` : '');
       banner.style.display = 'flex';
     }
 
@@ -158,7 +173,8 @@
 
   init();
 
-  function renderKPIs(melhorMes, piorMes, mediaCrescimento, total2027, total2026) {
+  function renderKPIs(melhorMes, piorMes, mediaCrescimento, total2027, total2026, mesParcial) {
+    const notaParcial = mesParcial ? ` · ${MESES_LONGO[mesParcial - 1].toLowerCase()} em andamento` : '';
     const grid = document.getElementById('kpi-grid');
     const deltaClass = mediaCrescimento !== null
       ? (mediaCrescimento >= 0 ? 'up' : 'down') : '';
@@ -173,18 +189,18 @@
       <div class="kpi-card">
         <div class="kpi-label"><i data-lucide="arrow-down"></i> Mês mais fraco (2026)</div>
         <div class="kpi-value">${fmtK(piorMes.val)}</div>
-        <div class="kpi-sub">${piorMes.label}</div>
+        <div class="kpi-sub">${piorMes.label}${notaParcial ? ' · só meses fechados' : ''}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><i data-lucide="percent"></i> Crescimento médio YoY</div>
         <div class="kpi-value">${deltaStr}</div>
-        <div class="kpi-sub">2025 → 2026 por mês</div>
+        <div class="kpi-sub">2025 → 2026 por mês${notaParcial ? ' fechado' : ''}</div>
         ${mediaCrescimento !== null ? `<div class="kpi-delta ${deltaClass}"><i data-lucide="${mediaCrescimento >= 0 ? 'trending-up' : 'trending-down'}"></i>${deltaStr}</div>` : ''}
       </div>
       <div class="kpi-card">
-        <div class="kpi-label"><i data-lucide="crystal-ball"></i> Projeção 2027</div>
+        <div class="kpi-label"><i data-lucide="telescope"></i> Projeção 2027</div>
         <div class="kpi-value" style="color:var(--accent)">${total2027 > 0 ? fmtK(total2027) : '—'}</div>
-        <div class="kpi-sub">${total2026 > 0 ? 'base: ' + fmtK(total2026) + ' em 2026' : 'dados insuficientes'}</div>
+        <div class="kpi-sub">${total2026 > 0 ? 'vendido em 2026 até agora: ' + fmtK(total2026) : 'dados insuficientes'}</div>
       </div>
     `;
   }
@@ -199,7 +215,7 @@
       const dados = [];
       for (let m = 1; m <= 12; m++) {
         // Para o ano atual, não mostrar meses futuros
-        if (ano === anoAtual && m > mesAtual) {
+        if (ano === anoAtual && m >= mesAtual) {
           dados.push(null);
         } else {
           dados.push(matriz[ano][m] || null);
@@ -298,6 +314,7 @@
 
     // Calcula os 2 meses com maior média histórica (anos completos = sem o ano corrente)
     const anoAtual = new Date().getFullYear();
+    const mesAtualT = new Date().getMonth() + 1;
     const anosCompletos = anos.filter(a => Number(a) < anoAtual);
     const mediasMes = {};
     for (let m = 1; m <= 12; m++) {
@@ -313,10 +330,14 @@
     for (let m = 1; m <= 12; m++) {
       const isDestaque = top2.includes(m);
       html += `<div class="table-row" style="${isDestaque ? 'background:var(--warn-soft)' : ''}">`;
-      html += `<div class="col-mes">${MESES_LONGO[m - 1]}${isDestaque ? ' 🔥' : ''}</div>`;
+      html += `<div class="col-mes">${MESES_LONGO[m - 1]}${isDestaque ? ' <i data-lucide="flame" style="width:13px;height:13px;color:var(--warn);vertical-align:-2px" aria-label="mês forte"></i>' : ''}</div>`;
 
       for (const ano of anos) {
         const v = matriz[ano]?.[m];
+        if (ano === anoAtual && m === mesAtualT && v) {
+          html += `<div class="col-ano">${fmtK(v)}<span class="delta-pill" style="background:var(--warn-soft);color:var(--warn)">parcial</span></div>`;
+          continue;
+        }
         const g = calcGrowthTable(ano, m, matriz);
         const gStr = g !== null
           ? `<span class="delta-pill ${g >= 0 ? 'up' : 'down'}">${pctStr(g)}</span>`
@@ -335,10 +356,14 @@
     html += `<div class="col-mes">TOTAL</div>`;
     for (const ano of anos) {
       const tot = Object.values(matriz[ano] || []).reduce((a, b) => a + (b || 0), 0);
-      const totAnt = Object.values(matriz[ano - 1] || []).reduce((a, b) => a + (b || 0), 0);
-      const g = tot > 0 && totAnt > 0 ? ((tot - totAnt) / totAnt) * 100 : null;
+      // Ano em andamento: % compara só os meses fechados com os mesmos meses do ano anterior
+      const ate = ano === anoAtual ? mesAtualT - 1 : 12;
+      const somaAte = arr => (arr || []).slice(1, ate + 1).reduce((a, b) => a + (b || 0), 0);
+      const totAnt = ano === anoAtual ? somaAte(matriz[ano - 1]) : Object.values(matriz[ano - 1] || []).reduce((a, b) => a + (b || 0), 0);
+      const totComp = ano === anoAtual ? somaAte(matriz[ano]) : tot;
+      const g = totComp > 0 && totAnt > 0 ? ((totComp - totAnt) / totAnt) * 100 : null;
       const gStr = g !== null
-        ? `<span class="delta-pill ${g >= 0 ? 'up' : 'down'}">${pctStr(g)}</span>`
+        ? `<span class="delta-pill ${g >= 0 ? 'up' : 'down'}" ${ano === anoAtual ? `title="jan–${MESES_CURTO[ate - 1].toLowerCase()} vs mesmo período de ${ano - 1}"` : ''}>${pctStr(g)}</span>`
         : '';
       html += `<div class="col-ano">${tot > 0 ? fmtK(tot) + gStr : '—'}</div>`;
     }
