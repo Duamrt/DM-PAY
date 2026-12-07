@@ -9,6 +9,16 @@
   // Classificação única de cada conta a pagar numa linha da DRE.
   // Ordem importa (primeira regra que bater vence). Compra de mercadoria sem categoria
   // não entra em despesa: o custo dela já está no CMV.
+  // Converte valor digitado em reais. Aceita "1000.50" (campo numérico do navegador),
+  // "1000,50" e "1.000,50". Antes removia o ponto decimal e multiplicava por 100.
+  function parseValorBR(raw) {
+    let s = String(raw ?? '').trim().replace(/[^\d.,-]/g, '');
+    if (!s) return 0;
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    const v = Number(s);
+    return Number.isFinite(v) ? v : NaN;
+  }
+
   const BUCKET_RULES = [
     ['dae',       ['impostos estaduais','dae ']],
     ['prolabore', ['pro-labore','pró-labore','prolabore','retirada de sócio','retirada de socio']],
@@ -177,7 +187,7 @@
       submitLabel: 'Salvar',
       cancelLabel: 'Cancelar',
       onSubmit: (v) => {
-        const n = (k) => Number(String(v[k]||'0').replace(/[^\d,]/g,'').replace(',','.'));
+        const n = (k) => parseValorBR(v[k]);
         if (isNaN(n('icms')) || isNaN(n('pis')) || isNaN(n('cofins'))) throw new Error('Preencha os valores de ICMS, PIS e COFINS.');
         return true;
       }
@@ -185,7 +195,7 @@
 
     if (!vals) return;
 
-    const parse = (k) => Number(String(vals[k]||'0').replace(/[^\d,]/g,'').replace(',','.')) || 0;
+    const parse = (k) => parseValorBR(vals[k]) || 0;
     const userId = window.DMPAY_COMPANY?._userId || null;
 
     const payload = {
