@@ -595,13 +595,14 @@
       : `${qtdSangria} retirada${qtdSangria!==1?'s':''} do caixa`;
     if (btnSang) btnSang.disabled = qtdSangria === 0;
 
-    // 3) Caixa líquido esperado = vendas + fiado recebido − sangrias
-    const liquido = Number(totalVendasDia || 0) + totalFiado - totalSangria;
+    // 3) Caixa líquido esperado = vendas − vendido fiado (não entrou dinheiro) + fiado recebido − sangrias
+    const fiadoVendido = Number((_porDiaForma[dataIso] || {}).a_prazo || 0);
+    const liquido = Number(totalVendasDia || 0) - fiadoVendido + totalFiado - totalSangria;
     const liqValEl = document.getElementById('liquido-valor');
     const liqDetEl = document.getElementById('liquido-detalhe');
     if (liqValEl) liqValEl.textContent = 'R$ ' + fmtBRLfull(liquido);
     if (liqDetEl) {
-      liqDetEl.innerHTML = `<span style="font-family:'Geist Mono',monospace;font-size:11px">${fmtBRLfull(totalVendasDia)} + ${fmtBRLfull(totalFiado)} − ${fmtBRLfull(totalSangria)}</span>`;
+      liqDetEl.innerHTML = `<span style="font-family:'Geist Mono',monospace;font-size:11px">${fmtBRLfull(totalVendasDia)}${fiadoVendido ? ' − ' + fmtBRLfull(fiadoVendido) + ' fiado' : ''} + ${fmtBRLfull(totalFiado)} − ${fmtBRLfull(totalSangria)}</span>`;
     }
   }
 

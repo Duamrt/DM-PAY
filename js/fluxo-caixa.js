@@ -16,18 +16,41 @@
   function isoDay(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${dd}`; }
   function addDays(base, n){ const d = new Date(base); d.setDate(d.getDate() + n); return d; }
   function sameDay(a, b){ return isoDay(a) === isoDay(b); }
+  function proxDiaUtil(d){ const x = new Date(d); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return x; }
+
+  // Dia em que o dinheiro da venda entra de fato.
+  // Fiado (a_prazo) não é dinheiro: entra só quando o cliente paga (contas a receber).
+  // "recebimento" é o fiado quitado no caixa: já vem pelas contas a receber.
+  // Débito cai no próximo dia útil; crédito em 30 dias (próximo dia útil). Demais formas: no dia.
+  function diaEntradaVenda(s){
+    const m = s.payment_method;
+    if (m === 'a_prazo' || m === 'recebimento') return null;
+    const [y, mo, d] = s.sale_date.split('-').map(Number);
+    const base = new Date(y, mo - 1, d);
+    if (m === 'debito') return isoDay(proxDiaUtil(addDays(base, 1)));
+    if (m === 'credito') return isoDay(proxDiaUtil(addDays(base, 30)));
+    return s.sale_date;
+  }
 
   async function load() {
     const COMPANY_ID = window.DMPAY_COMPANY.id;
     const fim = isoDay(addDays(HOJE, DIAS_FUTURO));
     const inicio = isoDay(addDays(HOJE, -DIAS_PASSADO));
 
-    const [pags, recs, sales, sang] = await Promise.all([
-      sb.from('payables').select('amount, due_date, paid_at, status, description, suppliers(legal_name)').eq('company_id', COMPANY_ID).gte('due_date', inicio).lte('due_date', fim).limit(5000),
-      sb.from('receivables').select('amount, due_date, received_at, status, description, customers(name)').eq('company_id', COMPANY_ID).gte('due_date', inicio).lte('due_date', fim).limit(5000),
-      sb.from('daily_sales').select('sale_date, payment_method, amount').eq('company_id', COMPANY_ID).gte('sale_date', inicio).limit(2000),
-      sb.from('cash_withdrawals').select('withdrawal_date, amount').eq('company_id', COMPANY_ID).gte('withdrawal_date', inicio).limit(500)
+    // Vendas: busca 35 dias antes do início para projetar o crédito que ainda vai cair (D+30).
+    const inicioVendas = isoDay(addDays(HOJE, -DIAS_PASSADO - 35));
+    const sel = (t, cols) => sb.from(t).select(cols).eq('company_id', COMPANY_ID);
+    let [pags, pagsPagos, recs, recsRecebidos, sales, sang] = await Promise.all([
+      sel('payables', 'id, amount, due_date, paid_at, status').gte('due_date', isoDay(HOJE)).lte('due_date', fim).limit(5000),
+      sel('payables', 'id, amount, due_date, paid_at, status').eq('status', 'paid').gte('paid_at', inicio).lt('paid_at', isoDay(HOJE)).limit(5000),
+      sel('receivables', 'id, amount, due_date, received_at, status').gte('due_date', isoDay(HOJE)).lte('due_date', fim).limit(5000),
+      sel('receivables', 'id, amount, due_date, received_at, status').eq('status', 'received').gte('received_at', inicio).lt('received_at', isoDay(HOJE)).limit(5000),
+      sel('daily_sales', 'sale_date, payment_method, amount').gte('sale_date', inicioVendas).lt('sale_date', isoDay(HOJE)).limit(5000),
+      sel('cash_withdrawals', 'withdrawal_date, amount').gte('withdrawal_date', inicio).lt('withdrawal_date', isoDay(HOJE)).limit(5000)
     ]);
+    const uniq = (...lists) => { const m = new Map(); lists.flat().forEach(r => m.set(r.id, r)); return [...m.values()]; };
+    pags = { data: uniq(pags.data || [], pagsPagos.data || []) };
+    recs = { data: uniq(recs.data || [], recsRecebidos.data || []) };
     PAGS = pags.data || [];
     RECS = recs.data || [];
     SALES = sales.data || [];
@@ -42,8 +65,8 @@
 
   function buildSeries() {
     // Série: DIAS_PASSADO atrás até DIAS_FUTURO à frente
-    // Passado (< HOJE): realizado (daily_sales + receivables recebidas − sangrias − payables pagos)
-    // Futuro (>= HOJE): projeção (receivables por due_date − payables por due_date)
+    // Passado (< HOJE): realizado (vendas pelo dia em que o dinheiro entra + fiado recebido − sangrias − contas pagas)
+    // Futuro (>= HOJE): projeção (cartão a cair + receivables por due_date − payables por due_date)
     const labels = [];
     const series = [];
     let saldo = SALDO_INICIAL;
@@ -53,16 +76,17 @@
       const isPassado = i < 0;
 
       let entrada = 0, saida = 0;
+      // Vendas por dia de entrada real do dinheiro (passado e futuro: o crédito de vendas passadas cai depois).
+      entrada += SALES.filter(s => diaEntradaVenda(s) === diaIso).reduce((a,s) => a + Number(s.amount), 0);
       if (isPassado) {
         // Realizado
-        entrada += SALES.filter(s => s.sale_date === diaIso).reduce((a,s) => a + Number(s.amount), 0);
         entrada += RECS.filter(r => r.status === 'received' && (r.received_at||'').slice(0,10) === diaIso).reduce((a,r) => a + Number(r.amount), 0);
         saida += SANG.filter(w => w.withdrawal_date === diaIso).reduce((a,w) => a + Number(w.amount), 0);
         saida += PAGS.filter(p => p.status === 'paid' && (p.paid_at||'').slice(0,10) === diaIso).reduce((a,p) => a + Number(p.amount), 0);
       } else {
         // Projeção
-        entrada = RECS.filter(r => r.due_date === diaIso && r.status !== 'cancelled' && r.status !== 'received').reduce((a,r) => a + Number(r.amount), 0);
-        saida = PAGS.filter(p => p.due_date === diaIso && p.status !== 'cancelled' && p.status !== 'paid').reduce((a,p) => a + Number(p.amount), 0);
+        entrada += RECS.filter(r => r.due_date === diaIso && r.status !== 'cancelled' && r.status !== 'received').reduce((a,r) => a + Number(r.amount), 0);
+        saida += PAGS.filter(p => p.due_date === diaIso && p.status !== 'cancelled' && p.status !== 'paid').reduce((a,p) => a + Number(p.amount), 0);
       }
 
       saldo = saldo + entrada - saida;
@@ -170,7 +194,7 @@
     if (!lista) return;
     const criticos = series.filter(s => s.criticoNeg && !s.isPassado).slice(0, 5);
     if (criticos.length === 0) {
-      lista.innerHTML = `<div style="padding:18px;color:var(--text-muted);font-size:12.5px;text-align:center">Nenhum dia crítico nos próximos ${DIAS_FUTURO} dias 🎉</div>`;
+      lista.innerHTML = `<div style="padding:18px;color:var(--text-muted);font-size:12.5px;text-align:center">Nenhum dia crítico nos próximos ${DIAS_FUTURO} dias</div>`;
       return;
     }
     lista.innerHTML = criticos.map(s => `
@@ -191,7 +215,9 @@
       submitLabel: 'Salvar'
     });
     if (!r) return;
-    const n = parseFloat(String(r.saldo).replace(/[^\d,.-]/g, '').replace(',', '.'));
+    let t = String(r.saldo ?? '').trim().replace(/[^\d.,-]/g, '');
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    const n = Number(t);
     if (isNaN(n)) return;
     SALDO_INICIAL = n;
     localStorage.setItem('dmpay-saldo-' + window.DMPAY_COMPANY.id, n);
