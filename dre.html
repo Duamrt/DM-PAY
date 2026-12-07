@@ -225,8 +225,8 @@
   .print-header { display: none; }
   </style>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12031532"></script>
-  <script src="dmpay-version.js?v=v12031532"></script>
+  <script src="js/sentry-init.js?v=v12071753"></script>
+  <script src="dmpay-version.js?v=v12071753"></script>
   <script src="dmpay-mobile.js" defer></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
@@ -364,6 +364,11 @@
             <div class="cas-val minus" id="v-dev">—</div>
             <div class="cas-pct" id="p-dev">—</div>
           </div>
+          <div class="cas-row sub" onclick="drill('dae','Impostos estaduais pagos (DAE)')">
+            <div class="cas-label minus"><span class="op">−</span>Impostos estaduais pagos (DAE)</div>
+            <div class="cas-val minus" id="v-dae">—</div>
+            <div class="cas-pct" id="p-dae">—</div>
+          </div>
 
           <div class="cas-row total">
             <div class="cas-label total"><span class="op">=</span>Receita Líquida</div>
@@ -438,8 +443,8 @@
             <div class="cas-pct">—</div>
           </div>
 
-          <div class="cas-row" onclick="drill('despvar','Despesas Variáveis')">
-            <div class="cas-label minus"><span class="op">−</span>Despesas Variáveis</div>
+          <div class="cas-row" onclick="drill('despvar','Outras despesas operacionais')">
+            <div class="cas-label minus"><span class="op">−</span>Outras despesas operacionais</div>
             <div class="cas-val minus" id="v-despvar">—</div>
             <div class="cas-pct" id="p-despvar">—</div>
           </div>
@@ -508,28 +513,16 @@
             <div class="cas-pct bright" id="p-ebt">—</div>
           </div>
 
-          <!-- Impostos sobre lucro -->
-          <div class="cas-row">
-            <div class="cas-label minus"><span class="op">−</span>IRPJ (15%)</div>
-            <div class="cas-val minus" id="v-irpj">—</div>
-            <div class="cas-pct">—</div>
-          </div>
-          <div class="cas-row">
-            <div class="cas-label minus"><span class="op">−</span>IRPJ adicional (10%)</div>
-            <div class="cas-val minus" id="v-irpjad">—</div>
-            <div class="cas-pct">—</div>
-          </div>
-          <div class="cas-row">
-            <div class="cas-label minus"><span class="op">−</span>CSLL (9%)</div>
-            <div class="cas-val minus" id="v-csll">—</div>
-            <div class="cas-pct">—</div>
-          </div>
-
-          <!-- RESULTADO FINAL -->
+          <!-- RESULTADO FINAL (IRPJ/CSLL ficam com o contador) -->
           <div class="cas-row grand">
-            <div class="cas-label grand"><span class="op">=</span>LUCRO LÍQUIDO DO PERÍODO</div>
+            <div class="cas-label grand"><span class="op">=</span>RESULTADO DO PERÍODO <span style="font-weight:400;font-size:.8em;opacity:.75">(antes de IRPJ/CSLL)</span></div>
             <div class="cas-val grand" id="v-ll">—</div>
             <div class="cas-pct bright" id="p-ll">—</div>
+          </div>
+          <div class="cas-row sub">
+            <div class="cas-label"><span class="op">•</span>IRPJ e CSLL: apurados pelo contador, não calculados aqui</div>
+            <div class="cas-val">—</div>
+            <div class="cas-pct">—</div>
           </div>
         </div>
 
@@ -554,8 +547,8 @@
             </div>
             <div class="margem-row">
               <div>
-                <div class="margem-label">Margem Líquida</div>
-                <div class="margem-bench">Benchmark: 3-8%</div>
+                <div class="margem-label">Margem do resultado</div>
+                <div class="margem-bench">Antes de IRPJ/CSLL</div>
               </div>
               <div id="v-ml" class="margem-val" style="text-align:right">—</div>
             </div>
@@ -566,7 +559,7 @@
             <h3><i data-lucide="lightbulb"></i> Observações</h3>
             <div class="alert-mini warn">
               <i data-lucide="alert-triangle"></i>
-              <span><b>Deduções fiscais estimadas.</b> ICMS 8,5% · PIS 1,65% · COFINS 7,6% — confirme com seu contador as alíquotas reais.</span>
+              <span id="obs-tax"><b>Deduções fiscais</b> carregando…</span>
             </div>
             <div class="alert-mini ok">
               <i data-lucide="check-circle"></i>
@@ -574,7 +567,7 @@
             </div>
             <div class="alert-mini warn">
               <i data-lucide="tag"></i>
-              <span><b>Despesas operacionais</b> dependem de categorias. <a href="categorias.html" style="color:var(--warn)">Configure categorias</a> para ver folha, aluguel etc.</span>
+              <span id="obs-desp"><b>Despesas</b> carregando…</span>
             </div>
           </div>
 

@@ -4,9 +4,38 @@
   const ICMS_EST = 0.085;
   const PIS_EST  = 0.0165;
   const COF_EST  = 0.076;
-  const IRPJ = 0.15;
-  const IRPJ_AD_BASE = 20000;
-  const CSLL = 0.09;
+  // IRPJ/CSLL NÃO são calculados aqui: apuração é do contador (DM Pay não toca em fiscal).
+
+  // Classificação única de cada conta a pagar numa linha da DRE.
+  // Ordem importa (primeira regra que bater vence). Compra de mercadoria sem categoria
+  // não entra em despesa: o custo dela já está no CMV.
+  const BUCKET_RULES = [
+    ['dae',       ['impostos estaduais','dae ']],
+    ['prolabore', ['pro-labore','pró-labore','prolabore','retirada de sócio','retirada de socio']],
+    ['folha',     ['folha','salário','salario','funcionário','funcionario','trabalhista','holerite','inss','fgts','encargo','unimed','plano de saúde','plano de saude']],
+    ['maq',       ['maquininha','cielo','stone','getnet','mensalidade maquina','aluguel maquina']],
+    ['contador',  ['contador','contabilidade','software','sistema','administrativa','c-tribut']],
+    ['aluguel',   ['aluguel','energia','celpe','água','agua','condomínio','condominio']],
+    ['internet',  ['internet','telefone','segurança','seguranca','vigilância','vigilancia','limpeza','manutenção','manutencao','embalage']],
+    ['tarifas',   ['tarifa']],
+    ['antecip',   ['antecip']],
+    ['juros',     ['juros','multa','iof']],
+  ];
+  function bucketOf(p) {
+    const cat  = (p.expense_categories?.name || '').toLowerCase();
+    const desc = (p.description || '').toLowerCase();
+    if (/darf\b.*\b(irpj|csll)\b/.test(desc)) return 'ir';           // imposto sobre lucro → contador
+    if (!cat && p.tipo_lancamento !== 'despesa') return null;          // mercadoria → CMV
+    const alvo = (cat ? cat + ' ' : '') + desc + ' ';
+    for (const [b, kws] of BUCKET_RULES) if (kws.some(k => alvo.includes(k))) return b;
+    return 'outras';
+  }
+  const DRILL_BUCKETS = {
+    'op-vendas': ['folha','maq'], 'op-adm': ['prolabore','contador'], 'op-gerais': ['aluguel','internet'],
+    'despvar': ['outras'], 'desp-fin': ['juros','antecip','tarifas'], 'dae': ['dae'],
+    'folha': ['folha'], 'maq': ['maq'], 'prolabore': ['prolabore'], 'contador': ['contador'],
+    'aluguel': ['aluguel'], 'internet': ['internet'],
+  };
 
   const MESES_CURTO = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
   const MESES_LONGO = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -41,9 +70,9 @@
      'v-rf','v-descontos','v-rendimento',
      'v-df','v-tarifas','v-juros','v-antecip',
      'v-resfin','v-outras','v-ebt',
-     'v-irpj','v-irpjad','v-csll','v-ll'
+     'v-dae','v-tarifas','v-ll'
     ].forEach(id => { set(id,'—',0.4); });
-    ['p-rb','p-icms','p-pis','p-cofins','p-dev','p-rl',
+    ['p-rb','p-icms','p-pis','p-cofins','p-dev','p-dae','p-rl',
      'p-cmv','p-lb','p-dv','p-dadm','p-dger','p-despvar','p-ebit',
      'p-rf','p-df','p-resfin','p-outras','p-ebt','p-ll'
     ].forEach(id => { set(id,'—',0.4); });
@@ -76,7 +105,7 @@
     const { ini, prox } = monthRange(ano, mes);
     const dateField = MODO === 'caixa' ? 'paid_at' : 'due_date';
     const { data } = await sb.from('payables')
-      .select('amount,status,category_id,description,expense_categories(name)')
+      .select('amount,status,category_id,description,tipo_lancamento,valor_confirmado,expense_categories(name)')
       .eq('company_id', CID)
       .gte(dateField, ini).lt(dateField, prox);
     return data || [];
@@ -98,16 +127,26 @@
     return data || null;
   }
 
+  // Média EFETIVA (% sobre as vendas) dos últimos meses com imposto real lançado.
+  // Só usa meses com ICMS > 0 (lançamentos parciais distorcem a média).
   async function fetchTaxesAvg() {
     const { data } = await sb.from('dre_taxes')
-      .select('icms_net,pis_net,cofins_net')
+      .select('year,month,icms_net,pis_net,cofins_net')
       .eq('company_id', CID)
+      .gt('icms_net', 0)
       .order('year', { ascending: false })
       .order('month', { ascending: false })
       .limit(6);
     if (!data || data.length === 0) return null;
-    const avg = f => data.reduce((s,r) => s + Number(r[f]||0), 0) / data.length;
-    return { icms_net: avg('icms_net'), pis_net: avg('pis_net'), cofins_net: avg('cofins_net') };
+    const vendas = await Promise.all(data.map(t => fetchSales(t.year, t.month)));
+    let rbTot = 0, icms = 0, pis = 0, cof = 0;
+    data.forEach((t, i) => {
+      const rbMes = vendas[i].reduce((s,r) => s + Number(r.amount), 0);
+      if (rbMes <= 0) return;
+      rbTot += rbMes; icms += Number(t.icms_net||0); pis += Number(t.pis_net||0); cof += Number(t.cofins_net||0);
+    });
+    if (rbTot <= 0) return null;
+    return { icmsRate: icms/rbTot, pisRate: pis/rbTot, cofRate: cof/rbTot, n: data.length };
   }
 
   async function fetchCmvReal(ano, mes) {
@@ -201,10 +240,21 @@
 
     // Impostos: real (contador) → média histórica → fallback alíquota estimada
     const taxReal = taxes !== null;
-    const icmsV = taxReal ? Number(taxes.icms_net)    : taxesAvg ? Number(taxesAvg.icms_net)    : rb * ICMS_EST;
-    const pisV  = taxReal ? Number(taxes.pis_net)     : taxesAvg ? Number(taxesAvg.pis_net)     : rb * PIS_EST;
-    const cofV  = taxReal ? Number(taxes.cofins_net)  : taxesAvg ? Number(taxesAvg.cofins_net)  : rb * COF_EST;
+    const icmsV = taxReal ? Number(taxes.icms_net)    : taxesAvg ? rb * taxesAvg.icmsRate : rb * ICMS_EST;
+    const pisV  = taxReal ? Number(taxes.pis_net)     : taxesAvg ? rb * taxesAvg.pisRate  : rb * PIS_EST;
+    const cofV  = taxReal ? Number(taxes.cofins_net)  : taxesAvg ? rb * taxesAvg.cofRate  : rb * COF_EST;
     const devV  = taxReal ? Number(taxes.devolucoes)  : 0;
+
+    // Classifica cada conta do mês numa linha da DRE (regra única, ver bucketOf)
+    const byB = {}; let aConfirmar = 0, outrasN = 0;
+    pays.forEach(p => {
+      const b = bucketOf(p); if (!b) return;
+      byB[b] = (byB[b]||0) + Number(p.amount||0);
+      if (b === 'outras') outrasN++;
+      if (p.valor_confirmado === false) aConfirmar++;
+    });
+    const B = k => byB[k] || 0;
+    const daeV = B('dae');
 
     const tag = taxReal ? '' : (taxesAvg ? ' est. média' : ' est.');
     set('v-icms',   fmt(icmsV), 1); set('p-icms',   pctS(icmsV,rb) + tag, 1);
@@ -212,8 +262,9 @@
     set('v-cofins', fmt(cofV),  1); set('p-cofins', pctS(cofV,rb)  + tag, 1);
     if (devV > 0) { set('v-dev', fmt(devV), 1); set('p-dev', pctS(devV,rb), 1); }
     else          { set('v-dev','—',0.4); set('p-dev','—',0.4); }
+    if (daeV > 0) { set('v-dae', fmt(daeV), 1); set('p-dae', pctS(daeV,rb), 1); }
 
-    const rl = rb - icmsV - pisV - cofV - devV;
+    const rl = rb - icmsV - pisV - cofV - devV - daeV;
     set('v-rl', fmt(rl), 1); setClass('v-rl','cas-val total');
     set('p-rl', '100,0%', 1);
 
@@ -233,37 +284,24 @@
     setClass('v-lb', 'cas-val ' + (lb >= 0 ? 'total' : 'minus'));
     set('p-lb', cmv > 0 ? pctS(lb,rl) : '— *', 1);
 
-    // Despesas por categoria (palavras-chave)
-    const byCat = {};
-    pays.forEach(p => {
-      const cat = p.expense_categories?.name || 'sem-categoria';
-      byCat[cat] = (byCat[cat]||0) + Number(p.amount||0);
-    });
-    function sumCats(...kws) {
-      return Object.entries(byCat).filter(([k]) =>
-        kws.some(kw => k.toLowerCase().includes(kw.toLowerCase()))
-      ).reduce((s,[,v]) => s+v, 0);
-    }
+    const folha     = B('folha');
+    const maqTaxas  = B('maq');
+    const prolabore = B('prolabore');
+    const contador  = B('contador');
+    const aluguel   = B('aluguel');
+    const internet  = B('internet');
 
-    const folha     = sumCats('folha','salário','salario','funcionário','funcionario','trabalhista','holerite','inss','fgts','encargo','guia das','simples nacional');
-    const maqTaxas  = sumCats('maquininha','cielo','stone','rede','getnet','mensalidade maquina','aluguel maquina');
-    const prolabore = sumCats('pro-labore','pró-labore','prolabore','sócio','socio','retirada');
-    const contador  = sumCats('contador','contabilidade','software','sistema');
-    const aluguel   = sumCats('aluguel','energia','água','agua','condomínio','condominio');
-    const internet  = sumCats('internet','segurança','seguranca','limpeza','telefone');
-
-    const despVar   = sumCats('despesa variável','despesa variavel','variável');
+    const despVar   = B('outras');
     const cieloV    = cardFees.reduce((s,r) => s + Number(r.fee_amount||0), 0);
     const dvTotal   = folha + maqTaxas + cieloV;
     const dadmTotal = prolabore + contador;
     const dgerTotal = aluguel + internet;
     const despOp    = dvTotal + dadmTotal + dgerTotal + despVar;
 
-    // Despesas Financeiras (não usa 'taxa'/'tarifa' — já estão em maqTaxas)
-    const dfJuros   = sumCats('juros', 'multa');
-    const dfAntecip = sumCats('antecip');
-    const dfIof     = sumCats('iof');
-    const despFin   = dfJuros + dfAntecip + dfIof;
+    const dfJuros   = B('juros');
+    const dfAntecip = B('antecip');
+    const dfTarifas = B('tarifas');
+    const despFin   = dfJuros + dfAntecip + dfTarifas;
 
     function setDesp(idVal, idPct, v) {
       if (v > 0) {
@@ -285,6 +323,7 @@
     setDesp('v-df','p-df', despFin);
     setDesp('v-juros',null, dfJuros);
     setDesp('v-antecip',null, dfAntecip);
+    setDesp('v-tarifas',null, dfTarifas);
 
     const ebitV = (cmv > 0 ? lb : rl) - despOp;
     if (despOp > 0 || cmv > 0 || despFin > 0) {
@@ -293,16 +332,11 @@
       set('p-ebit', pctS(ebitV,rl), 1);
 
       const ebtV    = ebitV - despFin;
-      const irpjV   = ebtV > 0 ? ebtV * IRPJ : 0;
-      const irpjAdV = ebtV > IRPJ_AD_BASE ? (ebtV - IRPJ_AD_BASE) * 0.10 : 0;
-      const csllV   = ebtV > 0 ? ebtV * CSLL : 0;
-      const ll      = ebtV - irpjV - irpjAdV - csllV;
+      // IRPJ/CSLL: apurados pelo contador — resultado final é ANTES desses tributos
+      const ll      = ebtV;
 
       set('v-ebt', fmt(ebtV), 1); setClass('v-ebt','cas-val total');
       set('p-ebt', pctS(ebtV,rl), 1);
-      set('v-irpj',   fmt(irpjV),   1);
-      set('v-irpjad', fmt(irpjAdV), 1);
-      set('v-csll',   fmt(csllV),   1);
       set('v-ll', fmt(ll), 1); setClass('v-ll','cas-val grand');
       set('p-ll', pctS(ll,rl) + (cmv === 0 ? ' *' : ''), 1);
 
@@ -328,13 +362,32 @@
     // Atualiza disclaimer e botão
     const disc = document.querySelector('.disclaimer div');
     if (disc) {
+      const p2 = x => (x*100).toFixed(2).replace('.',',') + '%';
+      const lancarLink = `<a href="#" onclick="DMPAY_DRE.lancarImpostos();return false" style="color:var(--warn);font-weight:600">Lançar valores reais →</a>`;
       const taxNote = taxReal
         ? `Deduções fiscais <b>reais</b> (lançadas pelo contador${taxes.notes ? ' — ' + esc(taxes.notes) : ''}).`
-        : `Deduções fiscais <b>estimadas</b> — ICMS ${(ICMS_EST*100).toFixed(1)}% · PIS ${(PIS_EST*100).toFixed(2)}% · COFINS ${(COF_EST*100).toFixed(1)}%. <a href="#" onclick="DMPAY_DRE.lancarImpostos();return false" style="color:var(--warn);font-weight:600">Lançar valores reais →</a>`;
+        : taxesAvg
+          ? `Deduções fiscais <b>estimadas</b> pela média real de ${taxesAvg.n} ${taxesAvg.n>1?'meses':'mês'} lançados — ICMS ${p2(taxesAvg.icmsRate)} · PIS ${p2(taxesAvg.pisRate)} · COFINS ${p2(taxesAvg.cofRate)} das vendas. ${lancarLink}`
+          : `Deduções fiscais <b>estimadas</b> pela alíquota padrão — ICMS ${p2(ICMS_EST)} · PIS ${p2(PIS_EST)} · COFINS ${p2(COF_EST)}. ${lancarLink}`;
       const cmvNote = cmv > 0
         ? `CMV: <b>R$ ${fmt(cmv)}</b>${cmvEhReal ? ' <span style="color:var(--ok);font-size:0.85em">● custo do vendido (PDV)</span>' : ' · compras do período'}.`
         : 'CMV: <b>—</b> (importe NF-e de compras).';
       disc.innerHTML = `<b>Dados reais onde disponível.</b> ${taxNote} ${cmvNote}`;
+    }
+
+    // Observações do painel lateral (refletem o mês exibido)
+    const obsTax = $v('obs-tax');
+    if (obsTax) obsTax.innerHTML = taxReal
+      ? '<b>Deduções fiscais reais</b> lançadas para este mês.'
+      : '<b>Deduções fiscais estimadas.</b> ' + (taxesAvg ? 'Média efetiva dos meses lançados pelo contador.' : 'Alíquota padrão — lance os valores reais do contador.');
+    const obsDesp = $v('obs-desp');
+    if (obsDesp) {
+      const partes = [];
+      if (aConfirmar > 0) partes.push(`<b>${aConfirmar} ${aConfirmar>1?'valores':'valor'} a confirmar</b> neste mês — resultado preliminar.`);
+      if (outrasN > 0) partes.push(`${outrasN} ${outrasN>1?'despesas':'despesa'} sem categoria específica em "Outras despesas". <a href="contas-a-pagar.html" style="color:var(--warn)">Classificar</a>`);
+      obsDesp.innerHTML = partes.length ? partes.join(' ') : '<b>Despesas classificadas</b> por categoria.';
+      const box = obsDesp.closest('.alert-mini');
+      if (box) box.className = 'alert-mini ' + (partes.length ? 'warn' : 'ok');
     }
 
     // Badge no botão
@@ -361,7 +414,7 @@
     const idMap = {
       'receita-bruta': 'rb', 'icms': 'icms', 'pis': 'pis', 'cofins': 'cofins',
       'dev': 'dev', 'cmv': 'cmv', 'op-vendas': 'dv', 'op-adm': 'dadm',
-      'op-gerais': 'dger', 'despvar': 'despvar', 'rec-fin': 'rf', 'desp-fin': 'df', 'outras': 'outras'
+      'op-gerais': 'dger', 'despvar': 'despvar', 'rec-fin': 'rf', 'desp-fin': 'df', 'outras': 'outras', 'dae': 'dae'
     };
     const valEl = $v('v-' + (idMap[key] || key));
     const val = valEl ? valEl.textContent : '—';
@@ -399,13 +452,12 @@
         ].filter(i => i.name);
       } else if (taxesAvg_cache) {
         const rb = Number($v('v-rb')?.textContent?.replace(/\./g,'').replace(',','.')) || 0;
-        const v = getV(taxesAvg_cache);
-        const aliq = rb > 0 ? ((v / rb) * 100).toFixed(2) : '—';
+        const rate = key==='icms' ? taxesAvg_cache.icmsRate : key==='pis' ? taxesAvg_cache.pisRate : taxesAvg_cache.cofRate;
         items = [
-          { name: 'Estimativa — média dos meses reais anteriores', val: '' },
-          { name: `Alíquota efetiva média`, val: `${aliq}%` },
-          { name: 'Valor', val: fmt(v) },
-          { name: '⚠️ Lance os impostos do mês para usar dados reais', val: '' }
+          { name: `Estimativa — média efetiva de ${taxesAvg_cache.n} ${taxesAvg_cache.n>1?'meses':'mês'} lançados`, val: '' },
+          { name: 'Alíquota efetiva média', val: `${(rate*100).toFixed(2).replace('.',',')}%` },
+          { name: 'Valor', val: fmt(rb * rate) },
+          { name: 'Lance os impostos do mês para usar dados reais', val: '' }
         ];
       } else {
         const rb = Number($v('v-rb')?.textContent?.replace(/\./g,'').replace(',','.')) || 0;
@@ -413,7 +465,7 @@
         items = [
           { name: 'Estimativa sobre Receita Bruta', val: `${(rate*100).toFixed(2)}%` },
           { name: 'Valor estimado', val: fmt(rb * rate) },
-          { name: '⚠️ Clique em "Lançar impostos" para usar valores reais', val: '' }
+          { name: 'Clique em "Lançar impostos" para usar valores reais', val: '' }
         ];
       }
     } else if (key === 'cielo') {
@@ -428,31 +480,16 @@
       const totalVenda = cardFees_cache.reduce((s,r) => s + Number(r.total_amount||0), 0);
       if (items.length) items.push({ name: '────────────', val: '' });
       items.push({ name: `${totalTxn} transações · vendas R$ ${fmt(totalVenda)}`, val: '' });
-    } else if (['op-vendas','op-adm','op-gerais','despvar','desp-fin','folha','maq','prolabore','contador','aluguel','internet'].includes(key)) {
-      const kwMap = {
-        'op-vendas' : ['folha','salário','salario','funcionário','funcionario','trabalhista','holerite','inss','fgts','encargo','guia das','simples nacional','maquininha','cielo','stone','rede','getnet','mensalidade maquina','aluguel maquina'],
-        'op-adm'    : ['pro-labore','pró-labore','prolabore','sócio','socio','retirada','contador','contabilidade','software','sistema'],
-        'op-gerais' : ['aluguel','energia','água','agua','condomínio','condominio','internet','segurança','seguranca','limpeza','telefone'],
-        'despvar'   : ['despesa variável','despesa variavel','variável','variavel'],
-        'desp-fin'  : ['juros','multa','antecip','iof'],
-        'folha'     : ['folha','salário','salario','funcionário','funcionario','trabalhista','holerite','inss','fgts','encargo','guia das','simples nacional'],
-        'maq'       : ['maquininha','cielo','stone','rede','getnet','mensalidade maquina','aluguel maquina'],
-        'prolabore' : ['pro-labore','pró-labore','prolabore','sócio','socio','retirada'],
-        'contador'  : ['contador','contabilidade','software','sistema'],
-        'aluguel'   : ['aluguel','energia','água','agua','condomínio','condominio'],
-        'internet'  : ['internet','segurança','seguranca','limpeza','telefone'],
-      };
-      const kws = kwMap[key] || [];
-      const filtered = (pays_cache||[]).filter(p => {
-        const cat = (p.expense_categories?.name || '').toLowerCase();
-        return kws.some(kw => cat.includes(kw.toLowerCase()));
-      }).sort((a,b) => Number(b.amount||0) - Number(a.amount||0));
+    } else if (DRILL_BUCKETS[key]) {
+      const alvo = DRILL_BUCKETS[key];
+      const filtered = (pays_cache||[]).filter(p => alvo.includes(bucketOf(p)))
+        .sort((a,b) => Number(b.amount||0) - Number(a.amount||0));
 
       if (filtered.length === 0) {
         items = [{ name: 'Nenhum lançamento encontrado nesta categoria', val: '—' }];
       } else {
         items = filtered.map(p => ({
-          name: p.description || p.expense_categories?.name || 'Sem descrição',
+          name: (p.description || p.expense_categories?.name || 'Sem descrição') + (p.valor_confirmado === false ? ' (a confirmar)' : ''),
           val: fmt(Number(p.amount||0))
         }));
         const total = filtered.reduce((s,p) => s + Number(p.amount||0), 0);
@@ -467,10 +504,11 @@
     if (items.length === 0) {
       list.innerHTML = '<div class="drill-item"><span class="drill-item-name">Sem dados este mês</span><span class="drill-item-val">—</span></div>';
     } else {
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       list.innerHTML = items.map(i => `
         <div class="drill-item">
           <span class="drill-item-name">${esc(i.name)}</span>
-          <span class="drill-item-val">${i.val}</span>
+          <span class="drill-item-val">${esc(i.val)}</span>
         </div>`).join('');
     }
 
@@ -488,12 +526,27 @@
 
   // ── Chart ────────────────────────────────────────────────────────────────
   let dreChart;
-  async function renderChart(taxReal) {
-    const { data: allSales } = await sb.from('daily_sales').select('sale_date,amount')
-      .eq('company_id', CID).order('sale_date', { ascending: true }).limit(5000);
+  // Busca paginada (o servidor devolve no máximo 1000 linhas por consulta)
+  async function fetchAll(build) {
+    const out = []; const PAGE = 1000;
+    for (let de = 0; de < 100000; de += PAGE) {
+      const { data, error } = await build().range(de, de + PAGE - 1);
+      if (error || !data) break;
+      out.push(...data);
+      if (data.length < PAGE) break;
+    }
+    return out;
+  }
 
-    const { data: allInvs } = await sb.from('invoices').select('issue_date,total')
-      .eq('company_id', CID).order('issue_date', { ascending: true });
+  async function renderChart(taxReal) {
+    // Só os últimos 13 meses (o gráfico mostra 12) — antes buscava o histórico inteiro e cortava
+    const desde = new Date(); desde.setDate(1); desde.setMonth(desde.getMonth() - 12);
+    const desdeISO = `${desde.getFullYear()}-${String(desde.getMonth()+1).padStart(2,'0')}-01`;
+    const allSales = await fetchAll(() => sb.from('daily_sales').select('sale_date,amount')
+      .eq('company_id', CID).gte('sale_date', desdeISO).order('sale_date', { ascending: true }));
+
+    const allInvs = await fetchAll(() => sb.from('invoices').select('issue_date,total')
+      .eq('company_id', CID).gte('issue_date', desdeISO).order('issue_date', { ascending: true }));
 
     const { data: allCmvReal } = await sb.from('dre_cmv_real')
       .select('mes,cmv_real').eq('company_id', CID);
@@ -532,7 +585,9 @@
       if (taxByMes[k] != null && taxByMes[k] > 0) {
         return Math.round((rbReal - taxByMes[k]) / 1000);
       }
-      return Math.round(rbData[i] * (1 - ICMS_EST - PIS_EST - COF_EST));
+      const t = taxesAvg_cache;
+      const aliq = t ? (t.icmsRate + t.pisRate + t.cofRate) : (ICMS_EST + PIS_EST + COF_EST);
+      return Math.round(rbData[i] * (1 - aliq));
     });
     const lbData = keys.map((k,i) => {
       const cmvK = cmvRealByMes[k] ?? invByMes[k] ?? 0;
@@ -651,6 +706,7 @@
         { label:'(−) PIS s/ vendas',       val:v('v-pis'),    pct:v('p-pis'),    tipo:'ded' },
         { label:'(−) COFINS s/ vendas',    val:v('v-cofins'), pct:v('p-cofins'), tipo:'ded' },
         { label:'(−) Devoluções',           val:v('v-dev'),    pct:v('p-dev'),    tipo:'ded' },
+        { label:'(−) Impostos estaduais pagos (DAE)', val:v('v-dae'), pct:v('p-dae'), tipo:'ded' },
         { label:'= Receita Líquida',        val:v('v-rl'),     pct:'100,0%',      tipo:'subtotal' },
         { label:'(−) CMV (custo do vendido)', val:v('v-cmv'), pct:v('p-cmv'),    tipo:'ded' },
         { label:'= Lucro Bruto',            val:v('v-lb'),     pct:v('p-lb'),     tipo:'subtotal' },
@@ -664,17 +720,15 @@
         { label:'Despesas Gerais',          val:v('v-dger'),   pct:v('p-dger'),   tipo:'grupo' },
         { label:'  Aluguel + Energia + Água', val:v('v-aluguel'), pct:'',         tipo:'item' },
         { label:'  Internet + Segurança + Limpeza', val:v('v-internet'), pct:'', tipo:'item' },
-        { label:'Despesas Variáveis',       val:v('v-despvar'),pct:v('p-despvar'),tipo:'grupo' },
+        { label:'Outras despesas operacionais', val:v('v-despvar'),pct:v('p-despvar'),tipo:'grupo' },
         { label:'= Resultado Operacional (EBIT)', val:v('v-ebit'), pct:v('p-ebit'), tipo:'subtotal' },
         { label:'Receitas Financeiras',     val:v('v-rf'),     pct:v('p-rf'),     tipo:'grupo' },
         { label:'Despesas Financeiras',     val:v('v-df'),     pct:v('p-df'),     tipo:'grupo' },
         { label:'= Resultado Financeiro Líq.', val:v('v-resfin'), pct:v('p-resfin'), tipo:'subtotal' },
         { label:'Outras Receitas e Despesas', val:v('v-outras'), pct:v('p-outras'), tipo:'grupo' },
         { label:'= Resultado antes dos Impostos (EBT)', val:v('v-ebt'), pct:v('p-ebt'), tipo:'subtotal' },
-        { label:'(−) IRPJ (15%)',           val:v('v-irpj'),   pct:'',            tipo:'ded' },
-        { label:'(−) IRPJ adicional (10%)', val:v('v-irpjad'), pct:'',            tipo:'ded' },
-        { label:'(−) CSLL (9%)',            val:v('v-csll'),   pct:'',            tipo:'ded' },
-        { label:'LUCRO LÍQUIDO DO PERÍODO', val:v('v-ll'),     pct:v('p-ll'),     tipo:'grand' },
+        { label:'RESULTADO DO PERÍODO (antes de IRPJ/CSLL)', val:v('v-ll'), pct:v('p-ll'), tipo:'grand' },
+        { label:'IRPJ e CSLL: apurados pelo contador', val:'—', pct:'', tipo:'item' },
       ];
 
       const parsePct = s => parseFloat((s||'0').replace(',','.').replace('%','').replace('—','0')) || 0;
@@ -842,7 +896,7 @@
 
 <div class="meta-bar">
   <div>GERADO EM <b>${gerado}</b> &nbsp;·&nbsp; REGIME <b>${modo.toUpperCase()}</b> &nbsp;·&nbsp; FONTE <b>DM PAY ENGINE v2.0</b></div>
-  <div>REC. BRUTA <b>${v('v-rb')}</b> &nbsp;·&nbsp; REC. LÍQUIDA <b>${v('v-rl')}</b> &nbsp;·&nbsp; LUC. LÍQUIDO <span class="meta-accent">${v('v-ll')}</span></div>
+  <div>REC. BRUTA <b>${v('v-rb')}</b> &nbsp;·&nbsp; REC. LÍQUIDA <b>${v('v-rl')}</b> &nbsp;·&nbsp; RESULTADO <span class="meta-accent">${v('v-ll')}</span></div>
 </div>
 
 <div class="body">
