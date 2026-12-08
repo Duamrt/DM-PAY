@@ -219,7 +219,10 @@ function _fornLoad() {
 
   Promise.all([
     sb.from('suppliers').select('id,cnpj,legal_name,trade_name,email,phone').eq('company_id',CID).order('legal_name'),
-    sb.from('invoices').select('supplier_id,issue_date,total').eq('company_id',CID).order('issue_date',{ascending:false}).limit(5000)
+    // Só o período usado (6 meses), paginado — o servidor corta em 1000 linhas por consulta
+    sbFetchAll(function(){ return sb.from('invoices').select('supplier_id,issue_date,total').eq('company_id',CID)
+      .gte('issue_date', months6[0].y+'-'+(''+months6[0].m).padStart(2,'0')+'-01')
+      .order('issue_date',{ascending:false}).order('id'); })
   ]).then(function(results) {
     var supRes = results[0], invRes = results[1];
     if (supRes.error) throw new Error('suppliers: '+supRes.error.message);

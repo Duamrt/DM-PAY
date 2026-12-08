@@ -59,24 +59,18 @@
     const inicio2yISO = localISO(inicio2y);
 
     const [pagsR, pagsPaidR, recsR, recsReceivedR, salesR, sangR] = await Promise.all([
-      qPay(sb.from('payables').select('id, amount, due_date, paid_at, status, description, suppliers(legal_name)'))
-        .in('status', ['open', 'overdue']).limit(5000),
-      qPay(sb.from('payables').select('id, amount, due_date, paid_at'))
-        .eq('status', 'paid').gte('paid_at', inicio30iso).limit(2000),
-      qPay(sb.from('receivables').select('id, amount, due_date, status')
+      sbFetchAll(() => qPay(sb.from('payables').select('id, amount, due_date, paid_at, status, description, suppliers(legal_name)'))
+        .in('status', ['open', 'overdue']).order('id')),
+      sbFetchAll(() => qPay(sb.from('payables').select('id, amount, due_date, paid_at'))
+        .eq('status', 'paid').gte('paid_at', inicio30iso).order('id')),
+      sbFetchAll(() => qPay(sb.from('receivables').select('id, amount, due_date, status')
         .in('status', ['open', 'overdue'])
-        .gte('due_date', inicio2yISO)
-      ).limit(5000),
-      qPay(sb.from('receivables').select('id, amount, received_at'))
-        .eq('status', 'received').gte('received_at', inicio30iso).limit(2000),
-      qPay(sb.from('daily_sales').select('sale_date, payment_method, amount').gte('sale_date', inicio30iso)).limit(2000),
-      qPay(sb.from('cash_withdrawals').select('withdrawal_date, amount').gte('withdrawal_date', inicio30iso)).limit(500)
+        .gte('due_date', inicio2yISO)).order('id')),
+      sbFetchAll(() => qPay(sb.from('receivables').select('id, amount, received_at'))
+        .eq('status', 'received').gte('received_at', inicio30iso).order('id')),
+      sbFetchAll(() => qPay(sb.from('daily_sales').select('sale_date, payment_method, amount').gte('sale_date', inicio30iso)).order('id')),
+      sbFetchAll(() => qPay(sb.from('cash_withdrawals').select('withdrawal_date, amount').gte('withdrawal_date', inicio30iso)).order('id'))
     ]);
-    warnIfTruncated(pagsR.data,     5000, 'dashboard payables');
-    warnIfTruncated(pagsPaidR.data, 2000, 'dashboard payables-paid');
-    warnIfTruncated(recsR.data,     5000, 'dashboard receivables');
-    warnIfTruncated(recsReceivedR.data, 2000, 'dashboard receivables-received');
-    warnIfTruncated(salesR.data,    2000, 'dashboard daily_sales');
     const PAGS = pagsR.data || [];
     const PAGS_PAID = pagsPaidR.data || [];
     const RECS = recsR.data || [];

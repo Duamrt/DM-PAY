@@ -368,15 +368,11 @@
 
     // --- Inadimplência ---
     async function carregarInadimplencia(cid, td) {
-      let qAtrasados = window.sb.from('receivables')
-        .select('amount, customer_id, due_date')
-        .eq('status', 'overdue');
-      let qTodos = window.sb.from('receivables')
-        .select('amount, customer_id')
-        .in('status', ['overdue', 'open']);
-      if (cid) { qAtrasados = qAtrasados.eq('company_id', cid); qTodos = qTodos.eq('company_id', cid); }
+      // Paginado: o servidor corta em 1000 linhas por consulta
+      const qAtrasados = () => { let q = window.sb.from('receivables').select('amount, customer_id, due_date').eq('status', 'overdue'); if (cid) q = q.eq('company_id', cid); return q.order('id'); };
+      const qTodos = () => { let q = window.sb.from('receivables').select('amount, customer_id, status').in('status', ['overdue', 'open']); if (cid) q = q.eq('company_id', cid); return q.order('id'); };
 
-      const [{ data: atrasados }, { data: todos }] = await Promise.all([qAtrasados, qTodos]);
+      const [{ data: atrasados }, { data: todos }] = await Promise.all([window.sbFetchAll(qAtrasados), window.sbFetchAll(qTodos)]);
 
       const totalAtrasado = (atrasados||[]).reduce((s,r)=>s+Number(r.amount||0),0);
       const totalGeral    = (todos||[]).reduce((s,r)=>s+Number(r.amount||0),0);
@@ -394,10 +390,7 @@
       setEl('kpiTicketSub', `média entre ${clientesUnicos} clientes com pendências`);
 
       // Total em aberto
-      let qVencer = window.sb.from('receivables').select('amount').eq('status','open');
-      if(cid) qVencer = qVencer.eq('company_id', cid);
-      const { data: vencer } = await qVencer;
-      const totalVencer = (vencer||[]).reduce((s,r)=>s+Number(r.amount||0),0);
+      const totalVencer = (todos||[]).filter(r => r.status === 'open').reduce((s,r)=>s+Number(r.amount||0),0);
       setEl('kpiAberto', fmtK(totalAtrasado + totalVencer));
       setEl('kpiAbertoSub', `${fmtK(totalAtrasado)} atrasado + ${fmtK(totalVencer)} a vencer`);
 
@@ -480,13 +473,11 @@
 
     // --- Top 5 devedores ---
     async function carregarDevedores(cid, td) {
-      let q = window.sb.from('receivables')
-        .select('amount, customer_id, customers(name)')
-        .eq('status','overdue')
-        .order('amount', { ascending: false })
-        .limit(500);
-      if(cid) q = q.eq('company_id', cid);
-      const { data } = await q;
+      const { data } = await window.sbFetchAll(() => {
+        let q = window.sb.from('receivables').select('amount, customer_id, customers(name)').eq('status','overdue');
+        if(cid) q = q.eq('company_id', cid);
+        return q.order('id');
+      });
 
       // Agrupa por cliente
       const map = {};

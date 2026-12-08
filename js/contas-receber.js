@@ -130,11 +130,10 @@
 
   async function loadCustomers(force) {
     if (CUSTOMERS_CACHE && !force) return CUSTOMERS_CACHE;
-    const { data } = await sb.from('customers')
+    const { data } = await sbFetchAll(() => sb.from('customers')
       .select('id, name, cpf_cnpj, phone')
       .eq('company_id', window.DMPAY_COMPANY.id)
-      .order('name')
-      .limit(5000);
+      .order('name').order('id'));
     // Remove nomes "lixo" vindos do ERP (só asteriscos, vazios, curtos demais).
     // O registro continua no banco — só não aparece no autocomplete.
     const LIMPO = /^\*+$|^[\-_\.]+$/; // só asteriscos/hifen/underline/pontos

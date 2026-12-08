@@ -40,6 +40,18 @@ window.fmtBRL      = function(v){ return 'R$ ' + Number(v||0).toLocaleString('pt
 window.fmtBRLshort = function(v){ return 'R$ ' + Math.round(Number(v||0)).toLocaleString('pt-BR'); };
 window.brDate      = function(iso){ if(!iso) return '—'; const [y,m,d]=iso.split('T')[0].split('-'); return d+'/'+m+'/'+y; };
 window.diffDaysUtil= function(iso){ if(!iso) return 0; const [y,m,d]=String(iso).slice(0,10).split('-').map(Number); return Math.round((new Date(y,m-1,d)-new Date(new Date().setHours(0,0,0,0)))/86400000); };
+// Busca paginada: o servidor devolve no máximo 1000 linhas por consulta.
+// build() deve montar a consulta (com .order estável) sem .limit/.range. Devolve { data, error } como o Supabase.
+window.sbFetchAll = async function(build){
+  const out = []; const PAGE = 1000;
+  for (let de = 0; de < 200000; de += PAGE) {
+    const { data, error } = await build().range(de, de + PAGE - 1);
+    if (error) return { data: out, error };
+    out.push(...(data || []));
+    if (!data || data.length < PAGE) break;
+  }
+  return { data: out, error: null };
+};
 window.warnIfTruncated = function(data, limit, label){ if(data && data.length === limit) console.warn('[DM Pay] '+label+': truncado em '+limit+' registros — considere paginação'); };
 
 // ── Escape HTML para evitar XSS em innerHTML com dados do banco ──────────
