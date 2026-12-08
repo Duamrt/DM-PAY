@@ -370,8 +370,8 @@
     // --- Inadimplência ---
     async function carregarInadimplencia(cid, td) {
       // Paginado: o servidor corta em 1000 linhas por consulta
-      const qAtrasados = () => { let q = window.sb.from('receivables').select('amount, customer_id, due_date').eq('status', 'overdue'); if (cid) q = q.eq('company_id', cid); return q.order('id'); };
-      const qTodos = () => { let q = window.sb.from('receivables').select('amount, customer_id, status').in('status', ['overdue', 'open']); if (cid) q = q.eq('company_id', cid); return q.order('id'); };
+      const qAtrasados = () => { let q = window.sb.from('receivables').select('amount, customer_id, due_date').in('status', ['overdue', 'open']).lt('due_date', td); if (cid) q = q.eq('company_id', cid); return q.order('id'); };
+      const qTodos = () => { let q = window.sb.from('receivables').select('amount, customer_id, status, due_date').in('status', ['overdue', 'open']); if (cid) q = q.eq('company_id', cid); return q.order('id'); };
 
       const [{ data: atrasados }, { data: todos }] = await Promise.all([window.sbFetchAll(qAtrasados), window.sbFetchAll(qTodos)]);
 
@@ -391,7 +391,7 @@
       setEl('kpiTicketSub', `média entre ${clientesUnicos} clientes com pendências`);
 
       // Total em aberto
-      const totalVencer = (todos||[]).filter(r => r.status === 'open').reduce((s,r)=>s+Number(r.amount||0),0);
+      const totalVencer = (todos||[]).filter(r => !r.due_date || String(r.due_date).slice(0,10) >= td).reduce((s,r)=>s+Number(r.amount||0),0);
       setEl('kpiAberto', fmtK(totalAtrasado + totalVencer));
       setEl('kpiAbertoSub', `${fmtK(totalAtrasado)} atrasado + ${fmtK(totalVencer)} a vencer`);
 
@@ -475,7 +475,7 @@
     // --- Top 5 devedores ---
     async function carregarDevedores(cid, td) {
       const { data } = await window.sbFetchAll(() => {
-        let q = window.sb.from('receivables').select('amount, customer_id, customers(name)').eq('status','overdue');
+        let q = window.sb.from('receivables').select('amount, customer_id, customers(name)').in('status',['overdue','open']).lt('due_date', td);
         if(cid) q = q.eq('company_id', cid);
         return q.order('id');
       });
@@ -495,7 +495,7 @@
 
       const list = document.getElementById('devedoresList');
       if(!sorted.length){
-        list.innerHTML = '<div style="padding:20px 18px;color:var(--text-muted);font-size:13px">Nenhum devedor em atraso 🎉</div>';
+        list.innerHTML = '<div style="padding:20px 18px;color:var(--text-muted);font-size:13px">Nenhum devedor em atraso</div>';
         return;
       }
 

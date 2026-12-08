@@ -102,8 +102,7 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
       sbFetchAll(() => qPay(sb.from('payables').select('id, amount, due_date, paid_at'))
         .eq('status', 'paid').gte('paid_at', inicio30iso).order('id')),
       sbFetchAll(() => qPay(sb.from('receivables').select('id, amount, due_date, status')
-        .in('status', ['open', 'overdue'])
-        .gte('due_date', inicio2yISO)).order('id')),
+        .in('status', ['open', 'overdue'])).order('id')),
       sbFetchAll(() => qPay(sb.from('receivables').select('id, amount, received_at'))
         .eq('status', 'received').gte('received_at', inicio30iso).order('id')),
       sbFetchAll(() => qPay(sb.from('daily_sales').select('sale_date, payment_method, amount').gte('sale_date', inicio30iso)).order('id')),

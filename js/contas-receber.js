@@ -286,7 +286,7 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
     const counts = {
       open: RECVS.filter(r => r.status === 'open' || r.status === 'overdue').length,
       today: RECVS.filter(r => statusOf(r).s === 'today').length,
-      overdue: RECVS.filter(r => r.status === 'overdue').length,
+      overdue: RECVS.filter(r => statusOf(r).s === 'overdue').length,
       received: RECVS.filter(r => r.status === 'received').length
     };
     document.querySelectorAll('.status-chip').forEach(c => {
