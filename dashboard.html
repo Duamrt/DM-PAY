@@ -103,6 +103,8 @@
     .alerts-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
     .alert-card{background:var(--bg-card);border:1px solid var(--border);border-left:3px solid;border-radius:10px;padding:14px 16px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:.12s}
     .alert-card:hover{background:var(--bg-hover)}
+    .alert-card[hidden]{display:none}
+    #sync-alert{margin-bottom:12px}
     .alert-card.danger{border-left-color:var(--danger)}
     .alert-card.warn{border-left-color:var(--warn)}
     .alert-card .ac-icon{width:28px;height:28px;min-width:28px;border-radius:7px;display:grid;place-items:center;color:white}
@@ -213,8 +215,8 @@
     @media (max-width:600px){body{grid-template-columns:1fr}.sidebar{display:none}}
   </style>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12080608"></script>
-  <script src="dmpay-version.js?v=v12080608"></script>
+  <script src="js/sentry-init.js?v=v12081220"></script>
+  <script src="dmpay-version.js?v=v12081220"></script>
   <script src="dmpay-mobile.js" defer></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
@@ -327,6 +329,15 @@
           <svg class="kpi-spark" viewBox="0 0 90 40" preserveAspectRatio="none"><path d="M0,28 L15,24 L30,22 L45,20 L60,16 L75,14 L90,12" stroke="var(--success)" stroke-width="1.8" fill="none"/></svg>
         </a>
       </div>
+
+      <!-- Aviso: integração com o sistema da loja parada (só aparece se atrasar) -->
+      <a id="sync-alert" class="alert-card danger" href="configuracoes.html" hidden style="text-decoration:none;color:inherit;margin-bottom:12px">
+        <div class="ac-icon"><i data-lucide="plug-zap"></i></div>
+        <div>
+          <div class="ac-title"></div>
+          <div class="ac-text"></div>
+        </div>
+      </a>
 
       <!-- Alertas strip -->
       <div class="alerts-strip">

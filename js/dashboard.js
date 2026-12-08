@@ -19,6 +19,41 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
   function localISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function ymThis(){ return HOJE.getFullYear()+'-'+String(HOJE.getMonth()+1).padStart(2,'0'); }
 
+  // Aviso quando o agente da loja (vendas/clientes/fiado) ou a entrada de notas de compra param.
+  // Só vale para empresa com agente instalado (tem linha em sync_state).
+  const SYNC_LIMITE_H = 30;   // agente roda várias vezes ao dia + todo fim de tarde
+  const NFE_LIMITE_DIAS = 3;  // loja recebe ~15 notas/dia
+  async function avisoIntegracao(companyId) {
+    const el = document.getElementById('sync-alert');
+    if (!el) return;
+    try {
+      const [st, nf] = await Promise.all([
+        sb.from('sync_state').select('last_sync_at').eq('company_id', companyId),
+        sb.from('invoices').select('created_at').eq('company_id', companyId)
+          .eq('xml_raw->>origem', 'agente').order('created_at', { ascending: false }).limit(1)
+      ]);
+      const sinc = (st.data || []).map(r => r.last_sync_at).filter(Boolean).sort().pop();
+      if (!sinc) return; // sem agente: nada a avisar
+      const agora = Date.now();
+      const quando = iso => { const d = new Date(iso); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+      const problemas = [];
+      if ((agora - new Date(sinc)) / 3600000 > SYNC_LIMITE_H) {
+        problemas.push(`vendas e clientes sem atualizar desde ${quando(sinc)}`);
+      }
+      const ultNota = nf.data && nf.data[0] && nf.data[0].created_at;
+      if (ultNota && (agora - new Date(ultNota)) / 86400000 > NFE_LIMITE_DIAS) {
+        problemas.push(`nenhuma nota de compra nova desde ${quando(ultNota)}`);
+      }
+      if (!problemas.length) { el.hidden = true; return; }
+      el.querySelector('.ac-title').textContent = 'Sistema da loja parou de enviar dados';
+      el.querySelector('.ac-text').textContent = problemas.join(' · ') + '. Verifique se o servidor da loja está ligado.';
+      el.hidden = false;
+    } catch (e) {
+      console.warn('[dashboard] aviso integração:', e && e.message);
+    }
+  }
+  window.__dmpAvisoIntegracao = avisoIntegracao; // usado no teste
+
   let _initTries = 0, _initDone = false;
   async function init() {
     if (_initDone) return;
@@ -29,6 +64,7 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
     const isPlatformAdmin = company.id === window.DMPAY_CONFIG.PLATFORM_COMPANY_ID;
     const firstName = (profile.name || profile.email || '').split(' ')[0];
     const empresaNome = company.trade_name || company.legal_name || 'sua empresa';
+    avisoIntegracao(company.id);
 
     // === HERO ===
     const h = new Date().getHours();
@@ -177,7 +213,7 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
     }
 
     // === ALERTAS REAIS ===
-    const alertCards = document.querySelectorAll('.alert-card');
+    const alertCards = document.querySelectorAll('.alerts-strip .alert-card');
     if (alertCards[0]) {
       const title = alertCards[0].querySelector('.ac-title');
       const text = alertCards[0].querySelector('.ac-text');
