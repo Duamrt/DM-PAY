@@ -68,7 +68,7 @@
     .kpi-card.kpi-atalho:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     .kpi-card.kpi-atalho.ativo{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
     .kpi-hint{font-size:11px;color:var(--accent);margin-top:6px;font-weight:600}
-    .ordem-aviso{font-size:12px;color:var(--text-muted);margin:-8px 0 12px;display:none}
+    .ordem-aviso{font-size:12px;color:var(--text-muted);margin:0 0 10px;padding:8px 12px;border:1px solid var(--accent);border-radius:8px;display:none}
     .ordem-aviso.on{display:block}
 
     /* Filters */
@@ -243,8 +243,8 @@
     <input class="search-box" id="search-box" type="text" placeholder="Buscar cliente...">
   </div>
 
+  <div class="ordem-aviso" id="ordem-aviso">Ordenado por <b>quem cobrar primeiro</b>: atraso mais recente no topo (mais chance de receber) e, dentro da mesma faixa, quem deve mais. Dívidas com mais de 90 dias ficam no fim.</div>
   <div class="table-wrap">
-    <div class="ordem-aviso" id="ordem-aviso">Ordenado por <b>quem cobrar primeiro</b>: atraso mais recente no topo (mais chance de receber) e, dentro da mesma faixa, quem deve mais. Dívidas com mais de 90 dias ficam no fim.</div>
     <div class="table-head">
       <span>Cliente</span>
       <span>Em atraso</span>
@@ -295,8 +295,8 @@
 </div>
 
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12081249"></script>
-<script src="dmpay-version.js?v=v12081249"></script>
+  <script src="js/sentry-init.js?v=v12081250"></script>
+<script src="dmpay-version.js?v=v12081250"></script>
 <script src="dmpay-mobile.js" defer></script>
 <script src="js/supabase.js"></script>
 <script src="js/auth.js"></script>

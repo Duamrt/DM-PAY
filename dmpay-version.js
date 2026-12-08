@@ -1,5 +1,5 @@
 // DM Pay · versao atual + auto-update
-window.DMPAY_VERSION = 'v12081249';
+window.DMPAY_VERSION = 'v12081250';
 (function() {
   // ------- Badge de versao no canto -------
   var el = document.createElement('div');
