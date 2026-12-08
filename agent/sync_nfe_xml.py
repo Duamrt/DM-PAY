@@ -23,7 +23,8 @@ LOG.setLevel(logging.INFO)
 _fh = TimedRotatingFileHandler(AQUI / "logs" / "nfe.log", when="midnight", backupCount=30, encoding="utf-8")
 _fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
 LOG.addHandler(_fh)
-LOG.addHandler(logging.StreamHandler(sys.stdout))
+if sys.stdout is not None:  # pythonw (tarefa escondida) nao tem tela
+    LOG.addHandler(logging.StreamHandler(sys.stdout))
 
 
 def achar_config():
