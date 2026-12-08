@@ -133,11 +133,13 @@
     }
   </style>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12081250"></script>
-  <script src="dmpay-version.js?v=v12081250"></script>
+  <script src="js/sentry-init.js?v=v12081257"></script>
+  <script src="dmpay-version.js?v=v12081257"></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/auth-guard.js"></script>
+  <script src="js/ui-modal.js"></script>
+  <script src="js/topbar.js"></script>
   <script src="js/theme.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -185,10 +187,14 @@
         <b>Meu Plano</b>
       </div>
       <div class="topbar-actions">
-        <button class="icon-btn" onclick="toggleTheme()" title="Tema"><i data-lucide="moon"></i></button>
-        <div class="avatar" id="avatarBtn">?</div>
-      </div>
-    </header>
+          <button class="icon-btn" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" title="Tema claro/escuro">
+            <i data-lucide="sun" class="theme-icon-dark"></i>
+            <i data-lucide="moon" class="theme-icon-light"></i>
+          </button>
+          <button class="icon-btn dmp-help-btn" aria-label="Ajuda desta tela" title="Ajuda"><i data-lucide="help-circle"></i></button>
+          <div class="avatar"></div>
+        </div>
+      </header>
 
     <main class="main">
       <p class="page-title">Meu Plano</p>

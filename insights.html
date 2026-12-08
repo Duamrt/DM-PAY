@@ -15,6 +15,8 @@
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/auth-guard.js"></script>
+  <script src="js/ui-modal.js"></script>
+  <script src="js/topbar.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/ui-esc.js"></script>
   <link rel="manifest" href="manifest.json">
@@ -192,10 +194,14 @@
     <header class="topbar">
       <div class="breadcrumb"><b>Insights</b></div>
       <div class="topbar-actions">
-        <button class="icon-btn" onclick="toggleTheme()" title="Tema"><i data-lucide="moon"></i></button>
-        <div class="avatar" id="avatarEl">?</div>
-      </div>
-    </header>
+          <button class="icon-btn" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" title="Tema claro/escuro">
+            <i data-lucide="sun" class="theme-icon-dark"></i>
+            <i data-lucide="moon" class="theme-icon-light"></i>
+          </button>
+          <button class="icon-btn dmp-help-btn" aria-label="Ajuda desta tela" title="Ajuda"><i data-lucide="help-circle"></i></button>
+          <div class="avatar"></div>
+        </div>
+      </header>
 
     <main>
       <div class="hero">

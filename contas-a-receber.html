@@ -11,12 +11,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@1.14.0/dist/umd/lucide.min.js" integrity="sha384-jB6ZXxyEV94yzTxgLMvrwwNbn/pTTqwrMDI+v8FV5o5FnId/yn3DJwSdrDujU9A7" crossorigin="anonymous"></script>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12081250"></script>
-  <script src="dmpay-version.js?v=v12081250"></script>
+  <script src="js/sentry-init.js?v=v12081257"></script>
+  <script src="dmpay-version.js?v=v12081257"></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/audit.js"></script>
   <script src="js/auth-guard.js"></script>
+  <script src="js/topbar.js"></script>
   <script src="dmpay-mobile.js" defer></script>
   <script src="js/contas-receber.js" defer></script>
   <script src="js/export-excel.js" defer></script>
@@ -214,13 +215,14 @@
     <header class="topbar">
       <div class="breadcrumb">Financeiro / <b>Contas a receber</b></div>
       <div class="topbar-actions">
-        <button class="icon-btn" onclick="toggleTheme()" aria-label="Alternar tema">
-          <i data-lucide="sun" class="theme-icon-dark"></i>
-          <i data-lucide="moon" class="theme-icon-light" style="display:none"></i>
-        </button>
-        <div class="avatar">MS</div>
-      </div>
-    </header>
+          <button class="icon-btn" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" title="Tema claro/escuro">
+            <i data-lucide="sun" class="theme-icon-dark"></i>
+            <i data-lucide="moon" class="theme-icon-light"></i>
+          </button>
+          <button class="icon-btn dmp-help-btn" aria-label="Ajuda desta tela" title="Ajuda"><i data-lucide="help-circle"></i></button>
+          <div class="avatar"></div>
+        </div>
+      </header>
 
     <main>
       <div class="hero">

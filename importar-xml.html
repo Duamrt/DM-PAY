@@ -169,14 +169,15 @@
   </style>
   <script src="js/theme.js"></script>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12081250"></script>
-  <script src="dmpay-version.js?v=v12081250"></script>
+  <script src="js/sentry-init.js?v=v12081257"></script>
+  <script src="dmpay-version.js?v=v12081257"></script>
   <script src="dmpay-mobile.js" defer></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/audit.js"></script>
   <script src="js/upload-safe.js"></script>
   <script src="js/auth-guard.js"></script>
+  <script src="js/topbar.js"></script>
   <script src="js/ui-modal.js"></script>
   <script src="js/ui-esc.js"></script>
   <link rel="manifest" href="manifest.json">
@@ -227,17 +228,14 @@
         <b>Lançar NF-e</b>
       </div>
       <div class="topbar-actions">
-        <div class="search">
-          <i data-lucide="search"></i>
-          <input placeholder="Buscar NF, fornecedor, CNPJ...">
+          <button class="icon-btn" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" title="Tema claro/escuro">
+            <i data-lucide="sun" class="theme-icon-dark"></i>
+            <i data-lucide="moon" class="theme-icon-light"></i>
+          </button>
+          <button class="icon-btn dmp-help-btn" aria-label="Ajuda desta tela" title="Ajuda"><i data-lucide="help-circle"></i></button>
+          <div class="avatar"></div>
         </div>
-        <button class="icon-btn" id="theme-toggle" title="Alternar tema">
-          <i data-lucide="moon"></i>
-        </button>
-        <button class="icon-btn"><i data-lucide="bell"></i></button>
-        <div class="avatar">DR</div>
-      </div>
-    </header>
+      </header>
 
     <main>
       <div class="hero">
@@ -309,8 +307,7 @@
 
   <script>
     // Tema — usa DMPAY_THEME global (js/theme.js)
-    const themeBtn = document.getElementById('theme-toggle');
-    if (themeBtn) themeBtn.addEventListener('click', () => { window.DMPAY_THEME?.toggle(); lucide.createIcons(); });
+    // botão de tema: padrão da barra do topo (toggleTheme em js/theme.js)
 
     // Dropzone — interação (parse real entra na integração Supabase v0.3)
     const dz = document.getElementById('dropzone');

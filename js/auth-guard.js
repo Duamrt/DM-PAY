@@ -12,6 +12,12 @@
   window.DMPAY_PROFILE = session.profile;
   // DMPAY_COMPANY é setado UMA vez, após resolver view-as — evita race condition com páginas
 
+  // A sessão pode voltar antes do <body> existir (cache rápido). Sem isso o menu do usuário
+  // falhava ("appendChild de null") e o catch mandava a pessoa de volta para o login.
+  if (document.readyState === 'loading') {
+    await new Promise(function (r) { document.addEventListener('DOMContentLoaded', r, { once: true }); });
+  }
+
   // ── VIEW-AS: platform admin navegando como tenant ──────────────────
   const _isPa = session.company && session.company.id === window.DMPAY_CONFIG.PLATFORM_COMPANY_ID;
   const _vaRaw = sessionStorage.getItem('dmpay-view-as');
