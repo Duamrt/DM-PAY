@@ -1,3 +1,5 @@
+// Garantia: se o supabase.js em cache for antigo, define a busca paginada aqui.
+if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[]; for (let de=0; de<200000; de+=1000){ const {data,error}=await build().range(de,de+999); if(error) return {data:out,error}; out.push(...(data||[])); if(!data||data.length<1000) break; } return {data:out,error:null}; };
 // js/fornecedores.js — DM Pay Fornecedores
 // Estado global — sem IIFE, sem closure, zero ambiguidade
 'use strict';
