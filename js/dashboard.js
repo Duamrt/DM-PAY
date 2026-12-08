@@ -103,14 +103,9 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
     }
 
     // === KPIs REAIS ===
-    // Saldo: salvo manual no localStorage (mesma chave do fluxo)
-    const _saldoRaw = localStorage.getItem('dmpay-saldo-' + COMPANY_ID);
-    let saldoInicial = 0;
-    try {
-      const _sp = _saldoRaw ? JSON.parse(_saldoRaw) : null;
-      if (_sp && _sp.exp > Date.now()) saldoInicial = _sp.v;
-      else if (_sp) localStorage.removeItem('dmpay-saldo-' + COMPANY_ID);
-    } catch(_) { saldoInicial = parseFloat(_saldoRaw) || 0; } // compatibilidade valor antigo
+    // Saldo: cadastro de contas bancárias (Configurações › Bancos) — vale para todos os aparelhos
+    let saldoInicial = 0, saldoInfo = null;
+    try { if (window.DMPAY_SALDO) { saldoInfo = await DMPAY_SALDO.get(); saldoInicial = saldoInfo.valor; } } catch(e) { console.error('saldo', e); }
 
     const opens = PAGS.filter(p => p.status === 'open');
     const totalOpen = opens.reduce((s,p) => s + Number(p.amount), 0);
@@ -160,7 +155,11 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
     if (labels[1]) labels[1].textContent = 'Vendeu ontem';
 
     const deltas = document.querySelectorAll('.kpi-delta');
-    if (deltas[0]) deltas[0].innerHTML = `<a href="#" onclick="DMPAY_DASH.editSaldo();return false" style="color:var(--accent);font-size:11.5px;text-decoration:none">editar saldo inicial</a>`;
+    if (deltas[0]) {
+      const refTxt = saldoInfo && saldoInfo.dataRef ? 'informado em ' + saldoInfo.dataRef.split('-').reverse().slice(0,2).join('/') + ' · ' : '';
+      const linkTxt = saldoInfo && saldoInfo.definido ? 'atualizar' : 'informar saldo do banco';
+      deltas[0].innerHTML = `<span style="font-size:11.5px;color:var(--text-muted)">${refTxt}</span><a href="#" onclick="DMPAY_DASH.editSaldo();return false" style="color:var(--accent);font-size:11.5px;text-decoration:none">${linkTxt}</a>`;
+    }
     if (deltas[1]) {
       if (formaTop) {
         deltas[1].innerHTML = `<b>${esc(formaTop[0])}</b> liderou (${fmtBRL(formaTop[1])}) · semana <b>${fmtBRL(vendeuSemana)}</b>`;
@@ -300,14 +299,8 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
   }
 
   async function editSaldo() {
-    const atual = (() => { try { const r = localStorage.getItem('dmpay-saldo-' + window.DMPAY_COMPANY.id); return r ? (JSON.parse(r).v ?? r) : '0'; } catch(_) { return '0'; } })();
-    const res = await DMPAY_UI.open({ title: 'Saldo bancário inicial', fields: [{ key: 'v', label: 'Valor (R$)', type: 'number', value: atual, placeholder: '0.00' }], submitLabel: 'Salvar', cancelLabel: 'Cancelar' });
-    if (!res) return;
-    const v = res.v;
-    const n = parseFloat(String(v).replace(',','.'));
-    if (isNaN(n)) return;
-    localStorage.setItem('dmpay-saldo-' + window.DMPAY_COMPANY.id, JSON.stringify({ v: n, exp: Date.now() + 30*24*60*60*1000 }));
-    location.reload();
+    if (!window.DMPAY_SALDO) { location.reload(); return; }
+    if (await DMPAY_SALDO.editar()) location.reload();
   }
 
   window.DMPAY_DASH = { editSaldo: editSaldo };

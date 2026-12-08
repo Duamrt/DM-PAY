@@ -1,9 +1,15 @@
+// Garantia: se o supabase.js em cache for antigo, define a busca paginada aqui.
+if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[]; for (let de=0; de<200000; de+=1000){ const {data,error}=await build().range(de,de+999); if(error) return {data:out,error}; out.push(...(data||[])); if(!data||data.length<1000) break; } return {data:out,error:null}; };
 // DM Pay — Fluxo de caixa com dados reais (payables + receivables)
 (function() {
   const HOJE = new Date(); HOJE.setHours(0,0,0,0);
   let DIAS_FUTURO = 30;  // projeção pra frente
   let DIAS_PASSADO = 15; // histórico pra trás
-  let SALDO_INICIAL = 0;
+  let SALDO_INICIAL = 0;   // saldo informado no banco (Configurações › Bancos)
+  let SALDO_REF = null;    // data (YYYY-MM-DD) em que o saldo foi informado
+  let SALDO_DEF = false;   // já foi informado?
+  let DIA0_OFF = -15;      // primeiro dia calculado (pode ser antes da janela, se o saldo for antigo)
+  const MAX_VOLTA = 120;   // até quantos dias atrás o saldo informado é aproveitado
   let PAGS = [];
   let RECS = [];
   let SALES = [];        // daily_sales histórico (entrada real)
@@ -35,18 +41,35 @@
   async function load() {
     const COMPANY_ID = window.DMPAY_COMPANY.id;
     const fim = isoDay(addDays(HOJE, DIAS_FUTURO));
-    const inicio = isoDay(addDays(HOJE, -DIAS_PASSADO));
+
+    // Saldo informado (banco de dados, vale para todos os aparelhos)
+    SALDO_INICIAL = 0; SALDO_REF = null; SALDO_DEF = false;
+    try {
+      if (window.DMPAY_SALDO) {
+        const si = await DMPAY_SALDO.get();
+        SALDO_INICIAL = si.valor; SALDO_REF = si.dataRef; SALDO_DEF = si.definido;
+      }
+    } catch (e) { console.error('saldo', e); }
+    // Se o saldo foi informado antes da janela, calcula desde a data dele (até MAX_VOLTA dias)
+    DIA0_OFF = -DIAS_PASSADO;
+    if (SALDO_DEF && SALDO_REF) {
+      const [y, m, d] = SALDO_REF.split('-').map(Number);
+      const off = Math.round((new Date(y, m - 1, d) - HOJE) / 86400000);
+      if (off < DIA0_OFF) DIA0_OFF = Math.max(off, -MAX_VOLTA);
+    }
+    const inicio = isoDay(addDays(HOJE, DIA0_OFF));
 
     // Vendas: busca 35 dias antes do início para projetar o crédito que ainda vai cair (D+30).
-    const inicioVendas = isoDay(addDays(HOJE, -DIAS_PASSADO - 35));
-    const sel = (t, cols) => sb.from(t).select(cols).eq('company_id', COMPANY_ID);
+    const inicioVendas = isoDay(addDays(HOJE, DIA0_OFF - 35));
+    const sel = (t, cols) => () => sb.from(t).select(cols).eq('company_id', COMPANY_ID);
+    const todos = (build) => sbFetchAll(() => build().order('id'));
     let [pags, pagsPagos, recs, recsRecebidos, sales, sang] = await Promise.all([
-      sel('payables', 'id, amount, due_date, paid_at, status').gte('due_date', isoDay(HOJE)).lte('due_date', fim).limit(5000),
-      sel('payables', 'id, amount, due_date, paid_at, status').eq('status', 'paid').gte('paid_at', inicio).lt('paid_at', isoDay(HOJE)).limit(5000),
-      sel('receivables', 'id, amount, due_date, received_at, status').gte('due_date', isoDay(HOJE)).lte('due_date', fim).limit(5000),
-      sel('receivables', 'id, amount, due_date, received_at, status').eq('status', 'received').gte('received_at', inicio).lt('received_at', isoDay(HOJE)).limit(5000),
-      sel('daily_sales', 'sale_date, payment_method, amount').gte('sale_date', inicioVendas).lt('sale_date', isoDay(HOJE)).limit(5000),
-      sel('cash_withdrawals', 'withdrawal_date, amount').gte('withdrawal_date', inicio).lt('withdrawal_date', isoDay(HOJE)).limit(5000)
+      todos(() => sel('payables', 'id, amount, due_date, paid_at, status')().gte('due_date', isoDay(HOJE)).lte('due_date', fim)),
+      todos(() => sel('payables', 'id, amount, due_date, paid_at, status')().eq('status', 'paid').gte('paid_at', inicio).lt('paid_at', isoDay(HOJE))),
+      todos(() => sel('receivables', 'id, amount, due_date, received_at, status')().gte('due_date', isoDay(HOJE)).lte('due_date', fim)),
+      todos(() => sel('receivables', 'id, amount, due_date, received_at, status')().eq('status', 'received').gte('received_at', inicio).lt('received_at', isoDay(HOJE))),
+      todos(() => sel('daily_sales', 'sale_date, payment_method, amount')().gte('sale_date', inicioVendas).lt('sale_date', isoDay(HOJE))),
+      todos(() => sel('cash_withdrawals', 'withdrawal_date, amount')().gte('withdrawal_date', inicio).lt('withdrawal_date', isoDay(HOJE)))
     ]);
     const uniq = (...lists) => { const m = new Map(); lists.flat().forEach(r => m.set(r.id, r)); return [...m.values()]; };
     pags = { data: uniq(pags.data || [], pagsPagos.data || []) };
@@ -55,12 +78,6 @@
     RECS = recs.data || [];
     SALES = sales.data || [];
     SANG = sang.data || [];
-
-    const saldoStored = localStorage.getItem('dmpay-saldo-' + COMPANY_ID);
-    try {
-      const parsed = saldoStored ? JSON.parse(saldoStored) : null;
-      SALDO_INICIAL = parsed && typeof parsed === 'object' ? Number(parsed.v) || 0 : parseFloat(saldoStored) || 0;
-    } catch { SALDO_INICIAL = 0; }
   }
 
   function buildSeries() {
@@ -69,8 +86,12 @@
     // Futuro (>= HOJE): projeção (cartão a cair + receivables por due_date − payables por due_date)
     const labels = [];
     const series = [];
-    let saldo = SALDO_INICIAL;
-    for (let i = -DIAS_PASSADO; i <= DIAS_FUTURO; i++) {
+    // O saldo informado vale para o INÍCIO do dia em que foi informado.
+    // Calcula o acumulado desde DIA0 e ajusta para bater com o saldo nesse dia.
+    const refIso = SALDO_DEF && SALDO_REF ? (SALDO_REF < isoDay(addDays(HOJE, DIA0_OFF)) ? isoDay(addDays(HOJE, DIA0_OFF)) : SALDO_REF) : null;
+    let saldo = 0, offset = SALDO_DEF ? null : 0;
+    const todasLinhas = [];
+    for (let i = DIA0_OFF; i <= DIAS_FUTURO; i++) {
       const dia = addDays(HOJE, i);
       const diaIso = isoDay(dia);
       const isPassado = i < 0;
@@ -89,10 +110,16 @@
         saida += PAGS.filter(p => p.due_date === diaIso && p.status !== 'cancelled' && p.status !== 'paid').reduce((a,p) => a + Number(p.amount), 0);
       }
 
+      if (offset === null && diaIso === refIso) offset = SALDO_INICIAL - saldo; // saldo acumulado até o dia anterior
       saldo = saldo + entrada - saida;
-      labels.push(dia.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' }));
-      series.push({ dia, diaIso, entrada, saida, saldo, criticoNeg: saldo < 0, isPassado });
+      todasLinhas.push({ dia, diaIso, entrada, saida, acum: saldo, isPassado, mostrar: i >= -DIAS_PASSADO });
     }
+    if (offset === null) offset = SALDO_INICIAL;
+    todasLinhas.filter(l => l.mostrar).forEach(l => {
+      const s = l.acum + offset;
+      labels.push(l.dia.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit' }));
+      series.push({ dia: l.dia, diaIso: l.diaIso, entrada: l.entrada, saida: l.saida, saldo: s, criticoNeg: s < 0, isPassado: l.isPassado });
+    });
     return { labels, series };
   }
 
@@ -183,7 +210,9 @@
     if (ks[3]) ks[3].textContent = diasComMargemBaixa;
 
     const subs = document.querySelectorAll('.kpi-sub');
-    if (subs[0]) subs[0].innerHTML = `Inicial: <b>${fmtBRLshort(SALDO_INICIAL)}</b> · <a href="#" onclick="DMPAY_FX.editSaldo();return false" style="color:var(--accent);font-size:11px">editar</a>`;
+    if (subs[0]) subs[0].innerHTML = SALDO_DEF
+      ? `Banco: <b>${fmtBRLshort(SALDO_INICIAL)}</b> em ${SALDO_REF ? SALDO_REF.split('-').reverse().slice(0,2).join('/') : '—'} · <a href="#" onclick="DMPAY_FX.editSaldo();return false" style="color:var(--accent);font-size:11px">atualizar</a>`
+      : `<a href="#" onclick="DMPAY_FX.editSaldo();return false" style="color:var(--accent);font-size:11px">Informe o saldo do banco</a> para o fluxo ficar real`;
     if (subs[1]) subs[1].innerHTML = `em ${DIAS_FUTURO} dias`;
     if (subs[2]) subs[2].innerHTML = piorDia.saldo < 0 ? `<b style="color:var(--danger)">${piorDia.dia.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</b>` : 'sem dias negativos';
     if (subs[3]) subs[3].innerHTML = `saldo abaixo de R$ 5k`;
@@ -208,20 +237,8 @@
   }
 
   async function editSaldo() {
-    const r = await DMPAY_UI.open({
-      title: 'Saldo bancário inicial',
-      desc: 'Valor base para o cálculo do fluxo de caixa.',
-      fields: [{ key: 'saldo', label: 'Saldo (R$)', type: 'text', value: String(SALDO_INICIAL || ''), placeholder: '0,00' }],
-      submitLabel: 'Salvar'
-    });
-    if (!r) return;
-    let t = String(r.saldo ?? '').trim().replace(/[^\d.,-]/g, '');
-    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
-    const n = Number(t);
-    if (isNaN(n)) return;
-    SALDO_INICIAL = n;
-    localStorage.setItem('dmpay-saldo-' + window.DMPAY_COMPANY.id, n);
-    render();
+    if (!window.DMPAY_SALDO) return;
+    if (await DMPAY_SALDO.editar()) { await load(); render(); }
   }
 
   async function init() {
