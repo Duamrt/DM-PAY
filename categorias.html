@@ -161,10 +161,30 @@
 
     @media (max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}}
     @media (max-width:600px){body{grid-template-columns:1fr}.sidebar{display:none}.drawer{width:100%}.color-grid{grid-template-columns:repeat(6,1fr)}}
+    /* Categorias reais */
+    .cat-row .usage{text-align:right}
+    .cat-row .usage small{display:block;font-weight:500;color:var(--text-soft);font-size:11px}
+    .auto-tag{font-size:10px;color:var(--text-soft);border:1px solid var(--border);border-radius:999px;padding:0 6px;margin-left:4px}
+    .grp-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:11px 18px;border-bottom:1px solid var(--border)}
+    .grp-row:last-child{border-bottom:none}
+    .grp-row .g-name{font-weight:600;font-size:13px;letter-spacing:-.01em;word-break:break-word}
+    .grp-row .g-meta{font-size:11.5px;color:var(--text-soft);margin-top:2px;font-family:'Geist Mono',monospace}
+    .grp-row select{padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font-family:inherit;font-size:12.5px;max-width:190px;min-height:44px}
+    .grp-row select:focus{border-color:var(--accent);outline:none}
+    .grp-row.saving{opacity:.5;pointer-events:none}
+    .empty-ok{padding:28px 18px;text-align:center;color:var(--text-muted);font-size:13px}
+    .empty-ok svg{width:22px;height:22px;color:var(--success);display:block;margin:0 auto 8px}
+    .icon-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+    .icon-opt{aspect-ratio:1;border:1px solid var(--border);border-radius:8px;display:grid;place-items:center;cursor:pointer;color:var(--text-muted);background:var(--bg);min-height:36px}
+    .icon-opt svg{width:15px;height:15px}
+    .icon-opt.selected{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+    .col-list{max-height:640px;overflow-y:auto}
+    .skel-line{padding:16px 18px;color:var(--text-soft);font-size:12.5px}
+    @media (max-width:600px){.grp-row{grid-template-columns:1fr}.grp-row select{max-width:none;width:100%}.cat-row .row-actions{opacity:1}.icon-grid{grid-template-columns:repeat(6,1fr)}}
   </style>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12081224"></script>
-  <script src="dmpay-version.js?v=v12081224"></script>
+  <script src="js/sentry-init.js?v=v12081242"></script>
+  <script src="dmpay-version.js?v=v12081242"></script>
   <script src="dmpay-mobile.js" defer></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
@@ -220,7 +240,7 @@
       <div class="topbar-actions">
         <button class="icon-btn" onclick="toggleTheme()" title="Tema"><i data-lucide="moon"></i></button>
         <button class="icon-btn"><i data-lucide="help-circle"></i></button>
-        <div class="avatar">MS</div>
+        <div class="avatar"></div>
       </div>
     </header>
 
@@ -228,406 +248,162 @@
       <div class="hero">
         <div>
           <h1>Categorias</h1>
-          <p>Etiquetas que você cria pra classificar despesas e fornecedores. <b>Cada categoria aparece no DRE na linha que você escolher</b> — assim o relatório reflete o jeito que a sua empresa organiza, não um padrão engessado.</p>
+          <p>Organizam as despesas da empresa. <b>Cada categoria cai numa linha do DRE</b> — você escolhe qual, ou deixa o sistema decidir pelo nome.</p>
         </div>
         <div style="display:flex;gap:8px">
-          <button class="btn btn-ghost"><i data-lucide="archive"></i> Arquivadas</button>
-          <button class="btn btn-primary" onclick="openEditor(null, 'despesa')"><i data-lucide="plus"></i> Nova categoria</button>
+          <button class="btn btn-primary" id="btn-nova"><i data-lucide="plus"></i> Nova categoria</button>
         </div>
       </div>
 
-      <!-- KPIs -->
       <div class="kpi-grid">
         <div class="kpi">
-          <div class="kpi-label"><i data-lucide="tag"></i> Total ativas</div>
-          <div class="kpi-value">12</div>
-          <div class="kpi-sub">5 despesas · 7 fornecedores</div>
+          <div class="kpi-label"><i data-lucide="tag"></i> Categorias</div>
+          <div class="kpi-value" id="k-cats">—</div>
+          <div class="kpi-sub" id="k-cats-sub">carregando…</div>
         </div>
-        <div class="kpi success">
+        <div class="kpi" id="k-class-box">
           <div class="kpi-label"><i data-lucide="check-circle-2"></i> Despesas classificadas</div>
-          <div class="kpi-value">100%</div>
-          <div class="kpi-sub">11 / 11 lançamentos</div>
-        </div>
-        <div class="kpi success">
-          <div class="kpi-label"><i data-lucide="check-circle-2"></i> Fornecedores classificados</div>
-          <div class="kpi-value">100%</div>
-          <div class="kpi-sub">8 / 8 cadastrados</div>
+          <div class="kpi-value" id="k-class">—</div>
+          <div class="kpi-sub" id="k-class-sub">—</div>
         </div>
         <div class="kpi">
           <div class="kpi-label"><i data-lucide="alert-circle"></i> Sem categoria</div>
-          <div class="kpi-value">0</div>
-          <div class="kpi-sub">tudo classificado</div>
+          <div class="kpi-value" id="k-sem">—</div>
+          <div class="kpi-sub" id="k-sem-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><i data-lucide="calendar"></i> Despesas do mês</div>
+          <div class="kpi-value" id="k-mes">—</div>
+          <div class="kpi-sub" id="k-mes-sub">—</div>
         </div>
       </div>
 
-      <!-- Dois blocos -->
       <div class="cols">
-        <!-- DESPESAS -->
         <div class="col-card">
           <div class="col-head">
-            <h2><i data-lucide="plus-square"></i> Despesas</h2>
-            <span class="count">5 categorias · 11 lançamentos</span>
+            <h2><i data-lucide="tag"></i> Suas categorias</h2>
+            <span class="count" id="cats-count"></span>
           </div>
-          <div class="cat-row" onclick="openEditor('geral', 'despesa')">
-            <div class="swatch" style="background:#6B7280"><i data-lucide="circle-dashed"></i></div>
-            <div>
-              <div class="info-name">Geral</div>
-              <div class="info-dre"><i data-lucide="bar-chart-3"></i> Despesas Gerais</div>
-            </div>
-            <div class="usage"><b>3</b> lançamentos</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('geral','despesa')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('vendas', 'despesa')">
-            <div class="swatch" style="background:#2563EB"><i data-lucide="shopping-bag"></i></div>
-            <div>
-              <div class="info-name">Vendas</div>
-              <div class="info-dre"><i data-lucide="bar-chart-3"></i> Despesas de Vendas</div>
-            </div>
-            <div class="usage"><b>2</b> lançamentos</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('vendas','despesa')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('admin', 'despesa')">
-            <div class="swatch" style="background:#7C3AED"><i data-lucide="briefcase"></i></div>
-            <div>
-              <div class="info-name">Admin</div>
-              <div class="info-dre"><i data-lucide="bar-chart-3"></i> Despesas Administrativas</div>
-            </div>
-            <div class="usage"><b>4</b> lançamentos</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('admin','despesa')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('comercial', 'despesa')">
-            <div class="swatch" style="background:#10B981"><i data-lucide="megaphone"></i></div>
-            <div>
-              <div class="info-name">Comercial</div>
-              <div class="info-dre"><i data-lucide="bar-chart-3"></i> Despesas de Vendas</div>
-            </div>
-            <div class="usage"><b>1</b> lançamento</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('comercial','despesa')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('financeira', 'despesa')">
-            <div class="swatch" style="background:#EA580C"><i data-lucide="landmark"></i></div>
-            <div>
-              <div class="info-name">Financeira</div>
-              <div class="info-dre"><i data-lucide="bar-chart-3"></i> Resultado Financeiro</div>
-            </div>
-            <div class="usage"><b>1</b> lançamento</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('financeira','despesa')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="add-cat" onclick="openEditor(null, 'despesa')">
+          <div class="col-list" id="cats-list"><div class="skel-line">carregando…</div></div>
+          <button type="button" class="add-cat" id="add-cat" style="width:100%;border:none;border-top:1px solid var(--border);font-family:inherit;text-align:left">
             <i data-lucide="plus"></i>
-            <span>Nova categoria de despesa</span>
-          </div>
+            <span>Nova categoria</span>
+          </button>
         </div>
 
-        <!-- FORNECEDORES -->
         <div class="col-card">
           <div class="col-head">
-            <h2><i data-lucide="building-2"></i> Fornecedores</h2>
-            <span class="count">7 categorias · 8 fornecedores</span>
+            <h2><i data-lucide="alert-circle"></i> Despesas sem categoria</h2>
+            <span class="count" id="sem-count"></span>
           </div>
-          <div class="cat-row" onclick="openEditor('mercearia', 'fornecedor')">
-            <div class="swatch" style="background:#2563EB"><i data-lucide="package"></i></div>
-            <div>
-              <div class="info-name">Mercearia</div>
-              <div class="info-dre"><i data-lucide="tag"></i> Fornecedor</div>
-            </div>
-            <div class="usage"><b>1</b> fornecedor</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('mercearia','fornecedor')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('laticinios', 'fornecedor')">
-            <div class="swatch" style="background:#D97706"><i data-lucide="milk"></i></div>
-            <div>
-              <div class="info-name">Laticínios</div>
-              <div class="info-dre"><i data-lucide="tag"></i> Fornecedor</div>
-            </div>
-            <div class="usage"><b>1</b> fornecedor</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('laticinios','fornecedor')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('bebidas', 'fornecedor')">
-            <div class="swatch" style="background:#7C3AED"><i data-lucide="wine"></i></div>
-            <div>
-              <div class="info-name">Bebidas</div>
-              <div class="info-dre"><i data-lucide="tag"></i> Fornecedor</div>
-            </div>
-            <div class="usage"><b>2</b> fornecedores</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('bebidas','fornecedor')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('carnes', 'fornecedor')">
-            <div class="swatch" style="background:#DC2626"><i data-lucide="beef"></i></div>
-            <div>
-              <div class="info-name">Carnes</div>
-              <div class="info-dre"><i data-lucide="tag"></i> Fornecedor</div>
-            </div>
-            <div class="usage"><b>1</b> fornecedor</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('carnes','fornecedor')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('paes', 'fornecedor')">
-            <div class="swatch" style="background:#EA580C"><i data-lucide="croissant"></i></div>
-            <div>
-              <div class="info-name">Pães/Bolos</div>
-              <div class="info-dre"><i data-lucide="tag"></i> Fornecedor</div>
-            </div>
-            <div class="usage"><b>1</b> fornecedor</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('paes','fornecedor')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('diversos', 'fornecedor')">
-            <div class="swatch" style="background:#4B5563"><i data-lucide="boxes"></i></div>
-            <div>
-              <div class="info-name">Diversos</div>
-              <div class="info-dre"><i data-lucide="tag"></i> Fornecedor</div>
-            </div>
-            <div class="usage"><b>1</b> fornecedor</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('diversos','fornecedor')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="cat-row" onclick="openEditor('limpeza', 'fornecedor')">
-            <div class="swatch" style="background:#0891B2"><i data-lucide="spray-can"></i></div>
-            <div>
-              <div class="info-name">Limpeza</div>
-              <div class="info-dre"><i data-lucide="tag"></i> Fornecedor</div>
-            </div>
-            <div class="usage"><b>1</b> fornecedor</div>
-            <div class="row-actions">
-              <button onclick="event.stopPropagation();openEditor('limpeza','fornecedor')"><i data-lucide="pencil"></i></button>
-              <button onclick="event.stopPropagation();"><i data-lucide="archive"></i></button>
-            </div>
-          </div>
-          <div class="add-cat" onclick="openEditor(null, 'fornecedor')">
-            <i data-lucide="plus"></i>
-            <span>Nova categoria de fornecedor</span>
-          </div>
+          <div class="col-list" id="sem-list"><div class="skel-line">carregando…</div></div>
         </div>
       </div>
 
-      <!-- Insight -->
       <div class="insight">
         <div class="insight-icon"><i data-lucide="lightbulb"></i></div>
         <div>
           <h3>Categoria = linha no DRE</h3>
-          <p>Cada categoria de despesa tem uma <b>linha de destino no DRE</b> (Vendas, Admin, Gerais ou Financeira). Se você quiser separar "Combustível da moto" de "Transporte geral", cria uma nova categoria e aponta pra linha "Despesas de Vendas". <b>A DRE se reorganiza sozinha</b> — sem precisar mexer em nada, nem esperar o contador.</p>
+          <p id="insight-txt">Despesa sem categoria o DRE tenta encaixar pela descrição; quando não reconhece, joga em <b>Outras despesas operacionais</b> e o relatório perde detalhe. Classifique à direita: lançamentos parecidos (ex.: todas as parcelas da Unimed) são classificados de uma vez.</p>
         </div>
       </div>
     </main>
   </div>
 
-  <!-- DRAWER editor -->
-  <div class="drawer-backdrop" onclick="closeDrawer()"></div>
-  <aside class="drawer" id="drawer">
+  <!-- Editor de categoria -->
+  <div class="drawer-backdrop" id="dr-backdrop"></div>
+  <aside class="drawer" id="drawer" aria-labelledby="dr-title" role="dialog">
     <div class="drawer-head">
       <h3 id="dr-title">Nova categoria</h3>
-      <button class="icon-btn" onclick="closeDrawer()"><i data-lucide="x"></i></button>
+      <button class="icon-btn" id="dr-close" aria-label="Fechar"><i data-lucide="x"></i></button>
     </div>
     <div class="drawer-body">
       <div class="field">
-        <label>Tipo</label>
-        <div class="type-pills" id="type-pills">
-          <div class="type-pill selected" data-type="despesa" onclick="selectType('despesa')">
-            <i data-lucide="plus-square"></i>
-            Despesa
-          </div>
-          <div class="type-pill" data-type="fornecedor" onclick="selectType('fornecedor')">
-            <i data-lucide="building-2"></i>
-            Fornecedor
-          </div>
-        </div>
+        <label for="cat-name">Nome</label>
+        <input id="cat-name" placeholder="Ex: Combustível" maxlength="60">
       </div>
 
       <div class="field">
-        <label>Nome</label>
-        <input id="cat-name" placeholder="Ex: Combustível">
-      </div>
-
-      <div class="field" id="dre-field">
-        <label>Linha no DRE</label>
-        <select id="cat-dre">
-          <option value="vendas">Despesas de Vendas</option>
-          <option value="admin">Despesas Administrativas</option>
-          <option value="gerais" selected>Despesas Gerais</option>
-          <option value="financeira">Resultado Financeiro</option>
-        </select>
-        <div class="hint">Onde esta categoria aparece no relatório. Escolha errado não quebra nada — você pode trocar depois.</div>
+        <label for="cat-dre">Linha no DRE</label>
+        <select id="cat-dre"></select>
+        <div class="hint" id="dre-hint">Onde esta categoria aparece no relatório. Pode trocar depois — o DRE se reorganiza sozinho.</div>
       </div>
 
       <div class="field">
         <label>Cor</label>
         <div class="color-grid" id="color-grid">
-          <div class="color-swatch selected" style="background:#2563EB" data-color="#2563EB" onclick="selectColor('#2563EB')"></div>
-          <div class="color-swatch" style="background:#7C3AED" data-color="#7C3AED" onclick="selectColor('#7C3AED')"></div>
-          <div class="color-swatch" style="background:#DC2626" data-color="#DC2626" onclick="selectColor('#DC2626')"></div>
-          <div class="color-swatch" style="background:#EA580C" data-color="#EA580C" onclick="selectColor('#EA580C')"></div>
-          <div class="color-swatch" style="background:#D97706" data-color="#D97706" onclick="selectColor('#D97706')"></div>
-          <div class="color-swatch" style="background:#10B981" data-color="#10B981" onclick="selectColor('#10B981')"></div>
-          <div class="color-swatch" style="background:#0891B2" data-color="#0891B2" onclick="selectColor('#0891B2')"></div>
-          <div class="color-swatch" style="background:#4B5563" data-color="#4B5563" onclick="selectColor('#4B5563')"></div>
-          <div class="color-swatch" style="background:#EC4899" data-color="#EC4899" onclick="selectColor('#EC4899')"></div>
-          <div class="color-swatch" style="background:#14B8A6" data-color="#14B8A6" onclick="selectColor('#14B8A6')"></div>
-          <div class="color-swatch" style="background:#F59E0B" data-color="#F59E0B" onclick="selectColor('#F59E0B')"></div>
-          <div class="color-swatch" style="background:#6366F1" data-color="#6366F1" onclick="selectColor('#6366F1')"></div>
-          <div class="color-swatch" style="background:#84CC16" data-color="#84CC16" onclick="selectColor('#84CC16')"></div>
-          <div class="color-swatch" style="background:#F43F5E" data-color="#F43F5E" onclick="selectColor('#F43F5E')"></div>
-          <div class="color-swatch" style="background:#8B5CF6" data-color="#8B5CF6" onclick="selectColor('#8B5CF6')"></div>
-          <div class="color-swatch" style="background:#6B7280" data-color="#6B7280" onclick="selectColor('#6B7280')"></div>
+          <button type="button" class="color-swatch" style="background:#2563EB" data-color="#2563EB" aria-label="Cor #2563EB"></button>
+          <button type="button" class="color-swatch" style="background:#7C3AED" data-color="#7C3AED" aria-label="Cor #7C3AED"></button>
+          <button type="button" class="color-swatch" style="background:#DC2626" data-color="#DC2626" aria-label="Cor #DC2626"></button>
+          <button type="button" class="color-swatch" style="background:#EA580C" data-color="#EA580C" aria-label="Cor #EA580C"></button>
+          <button type="button" class="color-swatch" style="background:#D97706" data-color="#D97706" aria-label="Cor #D97706"></button>
+          <button type="button" class="color-swatch" style="background:#10B981" data-color="#10B981" aria-label="Cor #10B981"></button>
+          <button type="button" class="color-swatch" style="background:#0891B2" data-color="#0891B2" aria-label="Cor #0891B2"></button>
+          <button type="button" class="color-swatch" style="background:#4B5563" data-color="#4B5563" aria-label="Cor #4B5563"></button>
+          <button type="button" class="color-swatch" style="background:#EC4899" data-color="#EC4899" aria-label="Cor #EC4899"></button>
+          <button type="button" class="color-swatch" style="background:#14B8A6" data-color="#14B8A6" aria-label="Cor #14B8A6"></button>
+          <button type="button" class="color-swatch" style="background:#F59E0B" data-color="#F59E0B" aria-label="Cor #F59E0B"></button>
+          <button type="button" class="color-swatch" style="background:#6366F1" data-color="#6366F1" aria-label="Cor #6366F1"></button>
+          <button type="button" class="color-swatch" style="background:#84CC16" data-color="#84CC16" aria-label="Cor #84CC16"></button>
+          <button type="button" class="color-swatch" style="background:#F43F5E" data-color="#F43F5E" aria-label="Cor #F43F5E"></button>
+          <button type="button" class="color-swatch" style="background:#8B5CF6" data-color="#8B5CF6" aria-label="Cor #8B5CF6"></button>
+          <button type="button" class="color-swatch" style="background:#6B7280" data-color="#6B7280" aria-label="Cor #6B7280"></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Ícone</label>
+        <div class="icon-grid" id="icon-grid">
+          <button type="button" class="icon-opt" data-icon="tag" aria-label="Ícone tag"><i data-lucide="tag"></i></button>
+          <button type="button" class="icon-opt" data-icon="users" aria-label="Ícone users"><i data-lucide="users"></i></button>
+          <button type="button" class="icon-opt" data-icon="user-check" aria-label="Ícone user-check"><i data-lucide="user-check"></i></button>
+          <button type="button" class="icon-opt" data-icon="shield" aria-label="Ícone shield"><i data-lucide="shield"></i></button>
+          <button type="button" class="icon-opt" data-icon="calculator" aria-label="Ícone calculator"><i data-lucide="calculator"></i></button>
+          <button type="button" class="icon-opt" data-icon="briefcase" aria-label="Ícone briefcase"><i data-lucide="briefcase"></i></button>
+          <button type="button" class="icon-opt" data-icon="zap" aria-label="Ícone zap"><i data-lucide="zap"></i></button>
+          <button type="button" class="icon-opt" data-icon="droplet" aria-label="Ícone droplet"><i data-lucide="droplet"></i></button>
+          <button type="button" class="icon-opt" data-icon="home" aria-label="Ícone home"><i data-lucide="home"></i></button>
+          <button type="button" class="icon-opt" data-icon="wifi" aria-label="Ícone wifi"><i data-lucide="wifi"></i></button>
+          <button type="button" class="icon-opt" data-icon="lock" aria-label="Ícone lock"><i data-lucide="lock"></i></button>
+          <button type="button" class="icon-opt" data-icon="sparkles" aria-label="Ícone sparkles"><i data-lucide="sparkles"></i></button>
+          <button type="button" class="icon-opt" data-icon="wrench" aria-label="Ícone wrench"><i data-lucide="wrench"></i></button>
+          <button type="button" class="icon-opt" data-icon="package" aria-label="Ícone package"><i data-lucide="package"></i></button>
+          <button type="button" class="icon-opt" data-icon="credit-card" aria-label="Ícone credit-card"><i data-lucide="credit-card"></i></button>
+          <button type="button" class="icon-opt" data-icon="landmark" aria-label="Ícone landmark"><i data-lucide="landmark"></i></button>
+          <button type="button" class="icon-opt" data-icon="alert-triangle" aria-label="Ícone alert-triangle"><i data-lucide="alert-triangle"></i></button>
+          <button type="button" class="icon-opt" data-icon="trending-down" aria-label="Ícone trending-down"><i data-lucide="trending-down"></i></button>
+          <button type="button" class="icon-opt" data-icon="truck" aria-label="Ícone truck"><i data-lucide="truck"></i></button>
+          <button type="button" class="icon-opt" data-icon="fuel" aria-label="Ícone fuel"><i data-lucide="fuel"></i></button>
+          <button type="button" class="icon-opt" data-icon="car" aria-label="Ícone car"><i data-lucide="car"></i></button>
+          <button type="button" class="icon-opt" data-icon="megaphone" aria-label="Ícone megaphone"><i data-lucide="megaphone"></i></button>
+          <button type="button" class="icon-opt" data-icon="heart-pulse" aria-label="Ícone heart-pulse"><i data-lucide="heart-pulse"></i></button>
+          <button type="button" class="icon-opt" data-icon="more-horizontal" aria-label="Ícone more-horizontal"><i data-lucide="more-horizontal"></i></button>
         </div>
       </div>
 
       <div class="field">
         <label>Pré-visualização</label>
         <div class="preview-card">
-          <div class="preview-swatch" id="preview-swatch" style="background:#2563EB"><i data-lucide="tag"></i></div>
+          <div class="preview-swatch" id="preview-swatch"><i data-lucide="tag"></i></div>
           <div class="preview-meta">
             <div class="preview-name" id="preview-name">Nova categoria</div>
-            <div><span class="preview-tag" id="preview-tag" style="background:#DBEAFE;color:#2563EB">Despesas Gerais</span></div>
+            <div><span class="preview-tag" id="preview-tag"></span></div>
           </div>
         </div>
       </div>
 
-      <div id="usage-info" style="display:none;padding:12px;background:var(--bg-soft);border:1px solid var(--border);border-radius:8px;font-size:12.5px;color:var(--text-muted);line-height:1.55">
-        <b style="color:var(--text)"><span id="usage-count">0</span> lançamentos</b> usam esta categoria. Se arquivar, eles continuam visíveis mas não aparecem mais no seletor.
-      </div>
+      <div id="usage-info" style="display:none;padding:12px;background:var(--bg-soft);border:1px solid var(--border);border-radius:8px;font-size:12.5px;color:var(--text-muted);line-height:1.55"></div>
     </div>
     <div class="drawer-foot">
-      <button class="btn btn-danger" id="btn-archive" style="display:none"><i data-lucide="archive"></i> Arquivar</button>
+      <button class="btn btn-danger" id="btn-remover" style="display:none"><i data-lucide="trash-2"></i> <span id="btn-remover-txt">Excluir</span></button>
       <div style="display:flex;gap:8px;margin-left:auto">
-        <button class="btn btn-ghost" onclick="closeDrawer()">Cancelar</button>
-        <button class="btn btn-primary"><i data-lucide="check"></i> Salvar</button>
+        <button class="btn btn-ghost" id="btn-cancelar">Cancelar</button>
+        <button class="btn btn-primary" id="btn-salvar"><i data-lucide="check"></i> Salvar</button>
       </div>
     </div>
   </aside>
 
-  <script>
-    const CATS = {
-      geral: { name:'Geral', color:'#6B7280', dre:'gerais', type:'despesa', count:3 },
-      vendas: { name:'Vendas', color:'#2563EB', dre:'vendas', type:'despesa', count:2 },
-      admin: { name:'Admin', color:'#7C3AED', dre:'admin', type:'despesa', count:4 },
-      comercial: { name:'Comercial', color:'#10B981', dre:'vendas', type:'despesa', count:1 },
-      financeira: { name:'Financeira', color:'#EA580C', dre:'financeira', type:'despesa', count:1 },
-      mercearia: { name:'Mercearia', color:'#2563EB', type:'fornecedor', count:1 },
-      laticinios: { name:'Laticínios', color:'#D97706', type:'fornecedor', count:1 },
-      bebidas: { name:'Bebidas', color:'#7C3AED', type:'fornecedor', count:2 },
-      carnes: { name:'Carnes', color:'#DC2626', type:'fornecedor', count:1 },
-      paes: { name:'Pães/Bolos', color:'#EA580C', type:'fornecedor', count:1 },
-      diversos: { name:'Diversos', color:'#4B5563', type:'fornecedor', count:1 },
-      limpeza: { name:'Limpeza', color:'#0891B2', type:'fornecedor', count:1 }
-    };
-
-    const DRE_LABELS = {
-      vendas: 'Despesas de Vendas',
-      admin: 'Despesas Administrativas',
-      gerais: 'Despesas Gerais',
-      financeira: 'Resultado Financeiro'
-    };
-
-    let currentColor = '#2563EB';
-    let currentType = 'despesa';
-
-    function selectColor(c) {
-      currentColor = c;
-      document.querySelectorAll('.color-swatch').forEach(s => s.classList.toggle('selected', s.dataset.color === c));
-      updatePreview();
-    }
-
-    function selectType(t) {
-      currentType = t;
-      document.querySelectorAll('.type-pill').forEach(p => p.classList.toggle('selected', p.dataset.type === t));
-      document.getElementById('dre-field').style.display = t === 'despesa' ? 'block' : 'none';
-      updatePreview();
-    }
-
-    function updatePreview() {
-      const name = document.getElementById('cat-name').value || 'Nova categoria';
-      const dre = document.getElementById('cat-dre').value;
-      document.getElementById('preview-name').textContent = name;
-      document.getElementById('preview-swatch').style.background = currentColor;
-      const tag = document.getElementById('preview-tag');
-      if (currentType === 'despesa') {
-        tag.textContent = DRE_LABELS[dre];
-        tag.style.display = 'inline-block';
-      } else {
-        tag.textContent = 'Fornecedor';
-      }
-      tag.style.background = currentColor + '22';
-      tag.style.color = currentColor;
-    }
-
-    function openEditor(key, defaultType) {
-      const isEdit = !!key && CATS[key];
-
-      if (isEdit) {
-        const c = CATS[key];
-        document.getElementById('dr-title').textContent = 'Editar categoria';
-        document.getElementById('cat-name').value = c.name;
-        if (c.dre) document.getElementById('cat-dre').value = c.dre;
-        selectColor(c.color);
-        selectType(c.type);
-        document.getElementById('usage-info').style.display = 'block';
-        document.getElementById('usage-count').textContent = c.count;
-        document.getElementById('btn-archive').style.display = 'inline-flex';
-      } else {
-        document.getElementById('dr-title').textContent = 'Nova categoria';
-        document.getElementById('cat-name').value = '';
-        document.getElementById('cat-dre').value = 'gerais';
-        selectColor('#2563EB');
-        selectType(defaultType || 'despesa');
-        document.getElementById('usage-info').style.display = 'none';
-        document.getElementById('btn-archive').style.display = 'none';
-      }
-
-      updatePreview();
-      document.querySelector('.drawer-backdrop').classList.add('open');
-      document.getElementById('drawer').classList.add('open');
-      setTimeout(() => document.getElementById('cat-name').focus(), 250);
-    }
-
-    function closeDrawer() {
-      document.querySelector('.drawer-backdrop').classList.remove('open');
-      document.getElementById('drawer').classList.remove('open');
-    }
-
-    document.getElementById('cat-name').addEventListener('input', updatePreview);
-    document.getElementById('cat-dre').addEventListener('change', updatePreview);
-
-    function toggleTheme() {
-      const h = document.documentElement;
-      const next = h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      h.setAttribute('data-theme', next);
-      localStorage.setItem('dmpay-theme', next);
-    }
-    const saved = localStorage.getItem('dmpay-theme');
-    if (saved) document.documentElement.setAttribute('data-theme', saved);
-
-    lucide.createIcons();
-  </script>
+  <script src="js/dre-linhas.js"></script>
+  <script src="js/categorias.js"></script>
 </body>
 </html>

@@ -36,8 +36,10 @@
     const desc = (p.description || '').toLowerCase();
     if (/darf\b.*\b(irpj|csll)\b/.test(desc)) return 'ir';           // imposto sobre lucro → contador
     if (!cat && p.tipo_lancamento !== 'despesa') return null;          // mercadoria → CMV
+    if (p.expense_categories?.dre_linha) return p.expense_categories.dre_linha; // escolhida em Categorias
     const alvo = (cat ? cat + ' ' : '') + desc + ' ';
-    for (const [b, kws] of BUCKET_RULES) if (kws.some(k => alvo.includes(k))) return b;
+    const regras = (window.DMPAY_DRE_LINHAS && window.DMPAY_DRE_LINHAS.REGRAS) || BUCKET_RULES;
+    for (const [b, kws] of regras) if (kws.some(k => alvo.includes(k))) return b;
     return 'outras';
   }
   const DRILL_BUCKETS = {
@@ -115,7 +117,7 @@
     const { ini, prox } = monthRange(ano, mes);
     const dateField = MODO === 'caixa' ? 'paid_at' : 'due_date';
     const { data } = await sb.from('payables')
-      .select('amount,status,category_id,description,tipo_lancamento,valor_confirmado,expense_categories(name)')
+      .select('amount,status,category_id,description,tipo_lancamento,valor_confirmado,expense_categories(name,dre_linha)')
       .eq('company_id', CID)
       .gte(dateField, ini).lt(dateField, prox);
     return data || [];
