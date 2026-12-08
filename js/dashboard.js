@@ -203,7 +203,9 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
         deltas[1].innerHTML = `sem vendas ontem · semana <b>${fmtBRL(vendeuSemana)}</b>`;
       }
     }
-    if (deltas[2]) deltas[2].innerHTML = a_pagar_hoje > 0 ? `<span class="down">▼ ${fmtBRL(a_pagar_hoje)} hoje</span> · ${opens.length} boletos` : `${opens.length} boletos em aberto`;
+    const n7 = opens.filter(p => { const dd = diffDays(p.due_date); return dd >= 0 && dd <= 7; }).length;
+    const txt7 = `${n7} boleto${n7 === 1 ? '' : 's'} em 7 dias`;
+    if (deltas[2]) deltas[2].innerHTML = a_pagar_hoje > 0 ? `<span class="down">▼ ${fmtBRL(a_pagar_hoje)} hoje</span> · ${txt7}` : txt7;
     if (deltas[3]) deltas[3].innerHTML = saldoProjetado < 0 ? `<b style="color:var(--danger)">⚠ negativo</b> em 30d` : `mês: <b>${fmtBRL(vendeuMes)}</b> em vendas`;
 
     // Cor da quarta KPI baseada em projeção
