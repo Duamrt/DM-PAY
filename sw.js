@@ -1,93 +1,67 @@
-// DM Pay · Service Worker com precache de shell crítico + offline fallback.
-// Bumpe o CACHE quando alterar arquivos do shell.
-const CACHE = 'dmpay-mobile-v12081257';
-
-// Shell mínimo pro app abrir mesmo sem rede.
-const PRECACHE = [
-  '/',
-  '/mobile.html',
-  '/login.html',
-  '/offline.html',
-  '/manifest.json',
-  '/dmpay-version.js',
-  '/dmpay-mobile.js',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon.svg',
-  '/apple-touch-icon.png',
-  '/js/sentry-init.js',
-  '/js/supabase.js',
-  '/js/auth.js',
-  '/js/auth-guard.js',
-  '/js/mfa.js',
-  '/js/theme.js',
-  '/js/posthog.js',
-  '/js/ui-esc.js',
-  '/js/ui-modal.js',
+// DM Pay: o cache contém apenas a tela sem conexão e arquivos públicos de instalação.
+const PREFIX = 'dmpay-mobile-';
+const CACHE = 'dmpay-mobile-v12140605';
+const BUILD = CACHE.slice(PREFIX.length);
+const PUBLIC_FILES = [
+  '/offline.html', '/manifest.json', '/icon-192.png', '/icon-512.png',
+  '/icon.svg', '/apple-touch-icon.png'
 ];
 
-self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(PRECACHE).catch(err => {
-      // Se algum item falhar, ainda assim instala — não bloqueia ativação.
-      console.warn('[sw] precache parcial:', err);
-    }))
-  );
-  self.skipWaiting();
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(PUBLIC_FILES.map(path => new Request(path, { cache:'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', e => {
-  const req = e.request;
-  const url = req.url;
+self.addEventListener('message', event => {
+  if (event.data?.type === 'DMPAY_BUILD' && event.ports[0]) event.ports[0].postMessage(BUILD);
+});
 
-  // Só GET passa pelo SW (POST/PUT/DELETE direto na rede)
-  if (req.method !== 'GET') return;
-
-  // Bypass: chamadas que NÃO devem ser cacheadas
-  if (url.includes('supabase.co')) return;          // API/realtime
-  if (url.includes('googleapis.com')) return;       // fonts CSS dinâmico
-  if (url.includes('gstatic.com')) return;          // fonts arquivos
-  if (url.includes('hcaptcha.com')) return;         // captcha dinâmico
-  if (url.includes('sentry.io')) return;            // ingest de eventos
-  if (url.includes('sentry-cdn.com')) return;       // SDK do Sentry
-  if (url.includes('asaas.com')) return;            // billing
-  if (url.includes('brasilapi.com.br')) return;     // CNPJ lookup
-
-  // Documento (HTML): network-first com fallback pra cache, e offline.html como último recurso
-  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
-    e.respondWith(
-      fetch(req, { cache: 'no-store' })
-        .then(res => {
-          if (res && res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE).then(c => c.put(req, clone)).catch(()=>{});
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then(m => m || caches.match('/offline.html')))
-    );
-    return;
+async function offlinePage() {
+  try {
+    const saved = await caches.match('/offline.html', { cacheName:CACHE });
+    if (saved) return saved;
+  } catch (_) {
+    // Uma versão antiga aberta pode apagar os caches durante a primeira troca.
   }
+  return new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"><title>Sem conexão · DM Pay</title>
+    <style>body{margin:18vh auto 0;padding:24px;max-width:350px;background:#0A0B0E;color:#F2F4F7;font:16px/1.5 system-ui}a{color:#80BAFF}</style>
+    <h1>Sem conexão</h1><p>Conecte-se à internet para consultar os valores do DM Pay.</p>
+    <p><a href="/mobile.html">Tentar de novo</a></p><small>Build ${BUILD}</small></html>`,
+    { headers:{ 'Content-Type':'text/html; charset=UTF-8', 'Cache-Control':'no-store' } });
+}
 
-  // Demais GETs (JS, CSS, imagens): cache-first com network update em background (stale-while-revalidate)
-  e.respondWith(
-    caches.match(req).then(cached => {
-      const fetchAndUpdate = fetch(req).then(res => {
-        if (res && res.ok && (res.type === 'basic' || res.type === 'cors')) {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(req, clone)).catch(()=>{});
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || fetchAndUpdate;
-    })
-  );
+async function navegar(request) {
+  try {
+    const response = await fetch(request, { cache:'no-store' });
+    if (![502,503,504].includes(response.status)) return response;
+  } catch (_) {
+    // Sem rede: a abertura do aplicativo leva à tela pública de reconexão.
+  }
+  return offlinePage();
+}
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.mode === 'navigate') {
+    event.respondWith(navegar(request));
+  } else if (!url.search && PUBLIC_FILES.includes(url.pathname)) {
+    event.respondWith(caches.match(request, { cacheName:CACHE }).catch(() => undefined)
+      .then(saved => saved || fetch(request)));
+  } else if (request.destination === 'script' && url.pathname.endsWith('.js')) {
+    event.respondWith(fetch(request, { cache:'no-cache' }));
+  }
 });

@@ -19,17 +19,21 @@ window.DMPAY_CONFIG = {
 
   function initSupabase() {
     if (window.sb) return;
+    const options = {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        storage: window.localStorage,
+        storageKey: 'dmpay-auth'
+      }
+    };
+    if (location.pathname.endsWith('/mobile.html')) {
+      options.global = { fetch: (input, init) => window.fetch(input, { ...init, cache:'no-store' }) };
+    }
     window.sb = window.supabase.createClient(
       window.DMPAY_CONFIG.SUPABASE_URL,
       window.DMPAY_CONFIG.SUPABASE_ANON_KEY,
-      {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          storage: window.localStorage,
-          storageKey: 'dmpay-auth'
-        }
-      }
+      options
     );
     window.dispatchEvent(new CustomEvent('dmpay-sb-ready'));
   }

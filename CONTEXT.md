@@ -76,6 +76,28 @@ Card vermelho "Fluxo de Caixa Torto" na home mobile (`mobile.html`).
 
 **Estratégia:** mostrar erro operacional em R$ de impacto pro dono — nunca acusar o operador diretamente.
 
+### MOBILE · Etapa 1 (validar antes de publicar)
+
+- O Início mostra o que vence hoje, o que venceu e o total em aberto. Os três valores e a lista de boletos usam a mesma leitura completa. Se alguma página falhar, a leitura anterior e seu horário permanecem durante o uso do app. Ao trocar a data do Caixa, a tela usa apenas resultados da data selecionada.
+- Em **Briefing WhatsApp → Contato para boletos vencidos**, a loja define o telefone usado no mobile. O card pede conferência sem identificar quem lançou ou pagou. A mensagem não inclui valores e o app não escolhe outro destinatário quando o telefone está ausente.
+- A preferência usa a configuração existente de WhatsApp da loja. A simulação local cobriu falha inicial e após leitura válida, falha no segundo lote, troca rápida de data, fornecedor com nome comprido e contato ausente ou definido. Validação com uma conta em homologação pendente.
+- Nas falhas, a faixa da tela mostra o horário da última leitura disponível. Quando a lista não tem leitura anterior, ela orienta a tocar em **Atualizar**. Em **Pagar**, o valor e a contagem são calculados pelos boletos do filtro ativo.
+
+### MOBILE · Etapa 2 (segurança no celular)
+
+- **Sair** encerra a sessão deste navegador. O mobile oculta os dados ao perder o foco ou ir ao segundo plano. Após 15 minutos sem interação, pede um novo login e usa a confirmação adicional existente quando configurada.
+- O relógio de inatividade é preservado ao recarregar e ao fechar e reabrir o app. Enquanto o login está pendente, a sessão antiga não abre a tela financeira. Em falha de rede ao sair, o app apaga a sessão local e mantém o bloqueio.
+- A simulação local cobriu ocultação, retorno, recarga, sessão antiga, novo login com segundo fator e saída com erro ou demora de rede. Validação em celular físico e com conta separada em homologação pendente.
+- Ao pedir login por inatividade, o navegador preenche apenas o e-mail da conta lembrada. **Trocar conta** apaga essa lembrança. **Sair** pede confirmação e também apaga o e-mail lembrado. A tela de entrada não oferece cadastro público.
+
+### MOBILE · Etapa 3 (sem conexão e carregamento)
+
+- Ao abrir o app, as contas a pagar vêm primeiro. O Início lê os valores e datas, e Pagar busca os nomes dos fornecedores conforme exibe os boletos, em grupos de 25. Receber carrega a lista ao abrir a aba e Caixa carrega os detalhes da data selecionada. Crescimento é consultado quando aparece na rolagem.
+- **A vencer** separa os valores ainda no prazo dos atrasados em Receber. Caixa soma os cupons dos fechamentos por caixa e operador. Se o dia não tem fechamento, exibe um traço na contagem.
+- Ao abrir sem internet depois de uma visita online, o app apresenta a tela pública de reconexão. As consultas financeiras no mobile usam a rede, sem gravar as respostas no cache. Na tela já aberta, a última leitura pode ser exibida em memória com o horário quando a conexão cai.
+- A atualização prepara a tela sem conexão e os ícones antes de trocar de versão. O app só oferece **Atualizar app** quando a nova versão está ativa. O mecanismo mantém caches de outros usos do domínio e tem um aviso de reserva caso uma página antiga apague o cache.
+- Build local da etapa: `v12140605`. Testes locais incluem instalação elegível no Chrome, atualização completa e incompleta, reconexão, carregamento com CPU reduzida e regressões das etapas anteriores. Validação em celular físico e no domínio público pendente.
+
 ### Lockdown REVOKE EXECUTE anon (2026-06-01)
 Funções trigger do DM Pay tiveram `REVOKE EXECUTE FROM PUBLIC,anon,authenticated` aplicado.  
 Funções retornam contexto `trigger` — chamada direta retorna erro mas é inócua pra disparo legítimo.

@@ -9,6 +9,9 @@
 
 window.DMPAY = (function() {
   const PUBLIC_PAGES = ['login.html', 'wizard.html', 'index.html', ''];
+  const mobileLockKey = 'dmpay-mobile-lock';
+  const mobileActivityKey = 'dmpay-mobile-last-use';
+  const mobileEmailKey = 'dmpay-mobile-login-email';
   let _session = null;
 
   function ready() {
@@ -39,9 +42,13 @@ window.DMPAY = (function() {
   }
 
   async function requireAuth() {
+    const path = location.pathname.split('/').pop();
+    if (path === 'mobile.html' && mobileLockReason()) {
+      redirectMobileLogin(mobileLockReason());
+      return null;
+    }
     await ready();
     const s = await session();
-    const path = location.pathname.split('/').pop();
     if (!s.user) {
       sessionStorage.setItem('dmpay-redirect', location.pathname + location.search);
       location.replace('login.html');
@@ -118,8 +125,68 @@ window.DMPAY = (function() {
     await ready();
     await sb.auth.signOut();
     _session = null;
+    forgetMobileEmail();
     sessionStorage.removeItem('dmpay-redirect');
     location.replace('login.html');
+  }
+
+  function mobileLockReason() {
+    const reason = localStorage.getItem(mobileLockKey);
+    return reason === 'idle' || reason === 'exit' ? reason : null;
+  }
+
+  function mobileActivity() {
+    const time = Number(localStorage.getItem(mobileActivityKey));
+    return Number.isFinite(time) && time > 0 ? time : 0;
+  }
+
+  function noteMobileActivity(time) {
+    localStorage.setItem(mobileActivityKey, String(time));
+  }
+
+  function redirectMobileLogin(reason) {
+    sessionStorage.setItem('dmpay-redirect', '/mobile.html');
+    location.replace(reason === 'idle' ? 'login.html?mobile=idle' : 'login.html?mobile=exit');
+  }
+
+  function completeMobileLogin() {
+    noteMobileActivity(Date.now());
+    localStorage.removeItem(mobileLockKey);
+  }
+
+  function rememberMobileEmail(email) {
+    if (typeof email === 'string' && email.includes('@')) localStorage.setItem(mobileEmailKey, email);
+  }
+
+  function mobileEmail() {
+    return localStorage.getItem(mobileEmailKey) || '';
+  }
+
+  function forgetMobileEmail() {
+    localStorage.removeItem(mobileEmailKey);
+  }
+
+  async function signOutMobile(reason) {
+    localStorage.setItem(mobileLockKey, reason);
+    if (reason === 'exit') forgetMobileEmail();
+    _session = null;
+    let limite;
+    try {
+      await Promise.race([
+        ready().then(() => sb.auth.signOut({ scope:'local' })),
+        new Promise(resolve => { limite = setTimeout(resolve, 2500); })
+      ]);
+    } catch (_) {
+      // A saída deste aparelho também precisa funcionar sem conexão.
+    } finally {
+      clearTimeout(limite);
+    }
+    if (mobileLockReason() !== reason) return;
+    // Mesma base storageKey da sessão do Supabase em js/supabase.js.
+    ['dmpay-auth','dmpay-auth-user','dmpay-auth-code-verifier'].forEach(key => localStorage.removeItem(key));
+    localStorage.removeItem(mobileActivityKey);
+    sessionStorage.removeItem('dmpay-view-as');
+    redirectMobileLogin(reason);
   }
 
   function postLoginRedirect() {
@@ -137,6 +204,15 @@ window.DMPAY = (function() {
     signIn: signIn,
     signUp: signUp,
     signOut: signOut,
+    signOutMobile,
+    redirectMobileLogin,
+    mobileLockReason,
+    mobileActivity,
+    noteMobileActivity,
+    completeMobileLogin,
+    rememberMobileEmail,
+    mobileEmail,
+    forgetMobileEmail,
     postLoginRedirect: postLoginRedirect
   };
 })();

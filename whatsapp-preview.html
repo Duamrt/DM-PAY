@@ -169,6 +169,7 @@
     .cfg-val{font-size:13px;color:var(--text-muted);font-family:'Geist Mono',monospace}
     .cfg-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;background:var(--bg-soft);border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--text);font-family:'Geist Mono',monospace;cursor:pointer}
     .cfg-chip:hover{border-color:var(--accent);color:var(--accent)}
+    #editMobilePayablesContact[hidden]{display:none}
     .cfg-chip svg{width:11px;height:11px}
 
     /* Toggle */
@@ -484,6 +485,16 @@
             </div>
 
             <button class="btn-add"><i data-lucide="plus"></i> Adicionar destinatário</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><i data-lucide="message-circle"></i> Contato para boletos vencidos</div>
+            <p class="cfg-hint">No celular, o botão de conferência abre uma conversa com o contato desta loja.</p>
+            <div class="cfg-row">
+              <div class="cfg-label">WhatsApp</div>
+              <div class="cfg-val" id="mobilePayablesContact" role="status">Carregando…</div>
+              <button class="cfg-chip" id="editMobilePayablesContact" type="button" hidden>Definir contato</button>
+            </div>
           </div>
 
           <div class="card">

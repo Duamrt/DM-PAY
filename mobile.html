@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://browser.sentry-cdn.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://js.hcaptcha.com https://newassets.hcaptcha.com https://*.hcaptcha.com https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.hcaptcha.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https: https://api.qrserver.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://api.brasilapi.com.br https://api.asaas.com https://api-sandbox.asaas.com https://www.asaas.com https://*.hcaptcha.com https://us.i.posthog.com https://*.posthog.com https://api.ipify.org https://api.qrserver.com https://browser.sentry-cdn.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' https://*.hcaptcha.com https://newassets.hcaptcha.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DM Pay</title>
 <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -14,12 +14,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12081257"></script>
-<script src="dmpay-version.js?v=v12081257"></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js', {updateViaCache:'none'});
+<script src="dmpay-version.js?v=v12140605" defer></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const bundle = document.createElement('script');
+    bundle.src = 'https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js';
+    bundle.integrity = 'sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm';
+    bundle.crossOrigin = 'anonymous';
+    bundle.onload = () => {
+      const config = document.createElement('script');
+      config.src = 'js/sentry-init.js?v=v12140605';
+      document.head.appendChild(config);
+    };
+    document.head.appendChild(bundle);
+  }, { once:true });
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(()=>{});
 // Se a página continuar invisível em 5s, redireciona pro login
-setTimeout(()=>{if(document.documentElement.style.visibility==='hidden')location.href='login.html?redirect=mobile.html';},5000);
+setTimeout(()=>{if(document.documentElement.style.visibility==='hidden')location.replace('login.html?redirect=mobile.html');},5000);
 </script>
 <style>
 :root[data-theme="dark"] {
@@ -53,7 +65,7 @@ div[style*="monospace"]{display:none!important}
 /* HEADER (brand sempre visivel) */
 .app-header{
   flex-shrink:0;background:var(--bg-base);
-  padding:14px 18px 8px;
+  padding:calc(12px + env(safe-area-inset-top)) 18px 8px;
   display:flex;align-items:center;justify-content:space-between;
   border-bottom:1px solid var(--border);
 }
@@ -72,6 +84,28 @@ div[style*="monospace"]{display:none!important}
 .brand-tag::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--success);
   box-shadow:0 0 6px var(--success)}
 .hdr-date{font-size:11px;color:var(--text-muted);font-weight:500}
+.header-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.refresh-btn{min-height:44px;padding:0 8px;color:var(--accent-2);font-size:12px;font-weight:600}
+.refresh-btn:disabled{opacity:.6;cursor:wait}
+.exit-btn{min-width:44px;min-height:44px;border:1px solid var(--border-strong);border-radius:10px;font-size:12px;font-weight:600}
+.build-label{color:var(--text-secondary);font-size:9px;white-space:nowrap}
+.brand-row,.brand-info{min-width:0}
+.brand-tag{overflow-wrap:anywhere}
+@media(max-width:355px){.hdr-date{display:none}}
+
+/* A superfície separada evita mostrar dados na troca de aplicativo ou durante o retorno. */
+#mobilePrivacy{display:none;position:fixed;inset:0;z-index:10010;background:var(--bg-base);place-content:center;text-align:center;padding:24px}
+#mobilePrivacy .brand-mark{margin:0 auto 16px;width:48px;height:48px;font-size:15px;border-radius:12px}
+#mobilePrivacy h1{font-size:19px;font-weight:650}
+#mobilePrivacy p{font-size:13px;line-height:1.45;color:var(--text-secondary);margin-top:8px;max-width:260px}
+body[data-mobile-privacy] > :not(#mobilePrivacy){visibility:hidden!important}
+body[data-mobile-privacy] #mobilePrivacy{display:grid}
+.exit-dialog{margin:auto;width:min(calc(100% - 36px),340px);padding:18px;border:1px solid var(--border-strong);border-radius:16px;background:var(--bg-surface);color:var(--text-primary)}
+.exit-dialog::backdrop{background:rgba(0,0,0,.72)}
+.exit-dialog h2{font-size:17px}
+.exit-dialog-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.exit-dialog-actions button{min-height:44px;padding:0 14px;border:1px solid var(--border-strong);border-radius:10px;font-weight:600}
+.exit-dialog-actions button[value="sair"]{color:var(--danger);background:var(--danger-soft)}
 
 /* SCROLL AREA */
 .content-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px}
@@ -88,8 +122,8 @@ div[style*="monospace"]{display:none!important}
 }
 .nav-btn{
   flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:3px;padding:9px 4px;font-size:10px;font-weight:500;
-  color:var(--text-muted);transition:all 150ms;border-radius:14px;
+  gap:3px;padding:9px 4px;font-size:11px;font-weight:550;
+  color:var(--text-secondary);transition:all 150ms;border-radius:14px;
 }
 .nav-btn.active{color:var(--accent-2);background:var(--accent-soft)}
 .nav-btn svg{width:19px;height:19px;stroke-width:1.8}
@@ -133,8 +167,10 @@ div[style*="monospace"]{display:none!important}
   padding:13px 16px;border-bottom:1px solid var(--border);gap:12px;
 }
 .list-item:last-child{border-bottom:none}
+.list-item > :first-child,.pdv-head > :first-child,.op-nome{min-width:0;overflow-wrap:anywhere}
+.list-item > :last-child:not(:first-child),.pdv-total,.op-val{flex-shrink:0;white-space:nowrap}
 .li-name{font-size:13.5px;font-weight:500;color:var(--text-primary);line-height:1.3;letter-spacing:-.005em}
-.li-sub{font-size:11px;color:var(--text-muted);margin-top:3px;display:flex;align-items:center;gap:6px;font-weight:500}
+.li-sub{font-size:12px;color:var(--text-secondary);margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:500}
 .li-val{font-size:14px;font-weight:600;white-space:nowrap;line-height:1;letter-spacing:-.02em}
 .li-val-sub{font-size:10px;color:var(--text-muted);margin-top:3px;text-align:right;font-weight:500}
 
@@ -154,7 +190,7 @@ div[style*="monospace"]{display:none!important}
   margin-bottom:10px;overflow:hidden;
 }
 .pdv-head{
-  display:flex;align-items:center;justify-content:space-between;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:14px 16px;cursor:pointer;
 }
 .pdv-head:active{background:var(--bg-hover)}
@@ -163,7 +199,7 @@ div[style*="monospace"]{display:none!important}
 .pdv-total{font-size:17px;font-weight:600;color:var(--success);letter-spacing:-.02em}
 .pdv-ops{padding:0 16px 14px;border-top:1px solid var(--border);display:none}
 .pdv-ops.open{display:block}
-.op-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px}
+.op-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px}
 .op-row:last-child{border-bottom:none}
 .op-nome{color:var(--text-secondary)}
 .op-val{font-weight:600;color:var(--text-primary);font-variant-numeric:tabular-nums}
@@ -176,7 +212,7 @@ div[style*="monospace"]{display:none!important}
   flex:1;background:var(--bg-surface);border:1px solid var(--border);
   border-radius:14px;padding:14px 12px;text-align:left;
 }
-.sum-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;font-weight:500}
+.sum-label{font-size:12px;color:var(--text-secondary);margin-bottom:4px;font-weight:500}
 .sum-val{font-size:18px;font-weight:600;letter-spacing:-0.025em}
 
 /* EMPTY / LOADING */
@@ -185,30 +221,40 @@ div[style*="monospace"]{display:none!important}
   padding:36px 20px;text-align:center;color:var(--text-muted);font-size:13px;font-weight:500;
 }
 
+.empty-error{color:var(--text-primary);border:1px solid var(--border-strong)}
+
 /* CARD ALERTA — Fluxo de caixa torto (boletos de fornecedor sem baixa) */
+.pay-overview{padding:16px;border:1px solid var(--border-strong);border-radius:18px;background:var(--bg-surface);margin-bottom:12px}
+.pay-priorities{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pay-metric{min-width:0}
+.pay-metric + .pay-metric{padding-left:10px;border-left:1px solid var(--border-strong)}
+.pay-metric .sum-val{font-size:clamp(15px,4.7vw,19px);overflow-wrap:anywhere}
+.pay-label{color:var(--text-secondary);font-size:12px;font-weight:600;margin-bottom:5px}
+.pay-total{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-strong)}
+.pay-total .num{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.pay-link{color:var(--accent-2);font-size:13px;font-weight:600;min-height:44px;padding:0 2px;white-space:nowrap}
+.sync-note{font-size:11px;line-height:1.4;color:var(--text-secondary);margin-top:6px}
+.sync-note:empty{display:none}
+.sync-note[data-state="erro"]{display:block;line-height:1}
+.sync-note[data-state="erro"]::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warning)}
+.view > .sync-note{margin:0 0 12px}
+.view > .sync-note[data-state="erro"]{display:none}
+.sync-banner{flex-shrink:0;padding:8px 18px;border-bottom:1px solid rgba(251,191,36,.21);background:var(--warning-soft);font-size:12px;line-height:1.4;color:var(--text-secondary)}
+.sync-banner strong{color:var(--warning);font-weight:650}
+.sync-banner span{display:block}
+.update-banner{padding:4px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--accent-soft);font-size:12px}
+.update-banner[hidden]{display:none}
+.update-banner button,.list-more{min-height:44px;font-size:13px;color:var(--accent-2);font-weight:600}
+.list-more{display:block;width:100%;margin:8px 0;border:1px solid var(--border-strong);border-radius:12px}
+.list-more[hidden]{display:none}
 .caixa-torto-card{
-  background:linear-gradient(135deg,#DC2626 0%,#F97316 100%);
-  border-radius:18px;padding:20px;margin-bottom:18px;color:#fff;position:relative;overflow:hidden;
-  box-shadow:0 12px 40px -10px rgba(220,38,38,.45);
+  background:var(--warning-soft);border:1px solid rgba(251,191,36,.27);
+  border-radius:16px;padding:14px;margin-bottom:14px;color:var(--text-primary);
 }
-.caixa-torto-card::before{
-  content:'';position:absolute;top:-40%;right:-15%;
-  width:200px;height:200px;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,255,255,.18),transparent 60%);pointer-events:none;
-}
-.ct-icon{font-size:22px;margin-bottom:6px;position:relative;line-height:1}
-.ct-label{font-size:10.5px;font-weight:700;letter-spacing:.08em;opacity:.85;margin-bottom:6px;position:relative;text-transform:uppercase}
-.ct-value{font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;margin-bottom:10px;position:relative}
-.ct-detail{font-size:12.5px;line-height:1.55;opacity:.95;margin-bottom:14px;position:relative}
-.ct-detail strong{font-weight:700}
-.ct-action{
-  background:rgba(255,255,255,.22);color:#fff;border:none;
-  padding:11px 18px;border-radius:12px;font-size:13px;font-weight:600;
-  width:100%;cursor:pointer;letter-spacing:-0.01em;
-  backdrop-filter:blur(8px);position:relative;
-  transition:all 150ms;font-family:inherit;
-}
-.ct-action:active{background:rgba(255,255,255,.32);transform:scale(.98)}
+.ct-label{font-size:14px;font-weight:650;color:var(--warning);line-height:1.3}
+.ct-detail{font-size:12px;line-height:1.45;margin-top:5px;color:var(--text-secondary)}
+.ct-action{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;color:var(--text-primary);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+.ct-action[hidden]{display:none}
 
 /* CRESCIMENTO YoY — Mercury hero */
 .yoy-hero{
@@ -258,7 +304,7 @@ div[style*="monospace"]{display:none!important}
   margin-left:-18px;margin-right:-18px;padding-left:18px;padding-right:18px}
 .filter-chips::-webkit-scrollbar{display:none}
 .chip{
-  padding:7px 13px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;
+  min-height:44px;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:550;white-space:nowrap;
   background:var(--bg-surface);color:var(--text-secondary);border:1px solid var(--border);
   cursor:pointer;transition:all 150ms;
 }
@@ -270,7 +316,7 @@ div[style*="monospace"]{display:none!important}
   background:var(--bg-surface);border:1px solid var(--border);border-radius:16px;padding:8px 12px;
 }
 .date-nav-btn{
-  width:38px;height:38px;border-radius:11px;background:var(--bg-elevated);color:var(--text-primary);
+  width:44px;height:44px;border-radius:11px;background:var(--bg-elevated);color:var(--text-primary);
   font-size:18px;display:grid;place-items:center;transition:all 120ms;
 }
 .date-nav-btn:active{background:var(--bg-hover);transform:scale(.94)}
@@ -289,7 +335,13 @@ div[style*="monospace"]{display:none!important}
   width:16px;height:16px;stroke:var(--text-muted);fill:none;stroke-width:2;pointer-events:none}
 </style>
 </head>
-<body>
+<body data-mobile-privacy="espera">
+
+<section id="mobilePrivacy" aria-live="polite">
+  <div class="brand-mark" aria-hidden="true">DM</div>
+  <h1 id="mobilePrivacyTitle">Valores ocultos</h1>
+  <p id="mobilePrivacyDetail">DM Pay</p>
+</section>
 
 <!-- HEADER -->
 <header class="app-header">
@@ -298,62 +350,99 @@ div[style*="monospace"]{display:none!important}
     <div class="brand-info">
       <div class="brand-name">DM <span>Pay</span></div>
       <div class="brand-tag" id="brandTag">carregando…</div>
+      <small class="build-label" data-dmpay-build></small>
     </div>
   </div>
-  <div class="hdr-date" id="hdrDate"></div>
+  <div class="header-actions">
+    <time class="hdr-date" id="hdrDate"></time>
+    <button class="refresh-btn" id="mobileRefresh" type="button">Atualizar</button>
+    <button class="exit-btn" id="mobileExit" type="button">Sair</button>
+  </div>
 </header>
+
+<dialog class="exit-dialog" id="mobileExitDialog" aria-labelledby="mobileExitTitle">
+  <form method="dialog">
+    <h2 id="mobileExitTitle">Sair da conta?</h2>
+    <div class="exit-dialog-actions">
+      <button value="cancelar" autofocus>Cancelar</button>
+      <button value="sair">Sair</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="update-banner" id="mobileUpdate" hidden>
+  <span>Nova versão disponível</span>
+  <button type="button" id="mobileUpdateButton">Atualizar app</button>
+</div>
+
+<div class="sync-banner" id="mobileSyncBanner" role="status" hidden>
+  <strong id="mobileSyncTitle">Não foi possível atualizar</strong>
+  <span id="mobileSyncTime"></span>
+</div>
 
 <div class="content-area">
 <!-- VIEW: RESUMO -->
 <div class="view active" id="viewResumo">
-  <!-- CARD ALERTA: Fluxo de caixa torto (boletos de fornecedor sem baixa) -->
-  <div class="caixa-torto-card" id="caixaTortoCard" style="display:none">
-    <div class="ct-icon">💰</div>
-    <div class="ct-label">Fluxo de caixa pode estar torto</div>
-    <div class="ct-value">R$ <span id="ctTotalCompact">—</span> podem já estar pagos</div>
-    <div class="ct-detail">
-      <span id="ctCount">—</span> boletos de fornecedor vencidos sem baixa no sistema.<br>
-      <strong id="ctUserName">Operador</strong> não registra pagamentos há <span id="ctDias">—</span> dias.
+  <section class="pay-overview" aria-label="Contas a pagar">
+    <div class="pay-priorities">
+      <div class="pay-metric">
+        <div class="pay-label">Vence hoje</div>
+        <div class="sum-val c-warning num" id="homePayToday">—</div>
+      </div>
+      <div class="pay-metric">
+        <div class="pay-label">Já venceu</div>
+        <div class="sum-val c-danger num" id="homePayOverdue">—</div>
+      </div>
     </div>
-    <button class="ct-action" type="button" onclick="falarComOperador()">
-      📱 Falar com <span id="ctActionName">operador</span>
-    </button>
+    <div class="pay-total">
+      <div><div class="pay-label">Total em aberto</div><div class="num" id="kvPagar">—</div></div>
+      <button class="pay-link" id="showOverdue" type="button">Ver vencidos</button>
+    </div>
+    <p class="sync-note" data-sync="pagar" role="status">Carregando…</p>
+  </section>
+  <div class="caixa-torto-card" id="caixaTortoCard" hidden>
+    <h2 class="ct-label">Boletos vencidos sem confirmação</h2>
+    <p class="ct-detail" id="ctCount"></p>
+    <a class="ct-action" id="ctWhatsApp" target="_blank" rel="noopener noreferrer" hidden>Pedir conferência no WhatsApp</a>
+    <p class="ct-detail" id="ctContactStatus"></p>
+    <p class="sync-note" data-sync="contato"></p>
   </div>
 
-  <div class="kpi-grid">
+  <div class="kpi-grid" id="homeIndicators">
     <div class="kpi-card" onclick="irPara('viewVendas')">
       <div class="kpi-label">Vendas hoje</div>
       <div class="kpi-value c-success num" id="kvVendas">—</div>
       <div class="kpi-sub" id="kvVendasSub">carregando…</div>
+      <p class="sync-note" data-sync="caixa-hoje" role="status"></p>
     </div>
     <div class="kpi-card" onclick="irPara('viewVendas')">
       <div class="kpi-label">Caixas</div>
       <div class="kpi-value c-accent num" id="kvCaixas">—</div>
       <div class="kpi-sub" id="kvCaixasSub">carregando…</div>
+      <p class="sync-note" data-sync="caixa-hoje" role="status"></p>
     </div>
-    <div class="kpi-card" onclick="irPara('viewReceber')">
+    <div class="kpi-card full" onclick="irPara('viewReceber')">
       <div class="kpi-label">A receber</div>
       <div class="kpi-value c-warning num" id="kvReceber">—</div>
       <div class="kpi-sub" id="kvReceberSub">carregando…</div>
-    </div>
-    <div class="kpi-card" onclick="irPara('viewPagar')">
-      <div class="kpi-label">A pagar</div>
-      <div class="kpi-value c-danger num" id="kvPagar">—</div>
-      <div class="kpi-sub" id="kvPagarSub">carregando…</div>
+      <p class="sync-note" data-sync="receber" role="status"></p>
     </div>
     <div class="kpi-card full" style="border-color:var(--success);background:var(--success-soft)" onclick="irPara('viewReceber')">
       <div class="kpi-label" style="color:var(--success)">⚡ Fiado recebido hoje</div>
       <div class="kpi-value c-success num" id="kvFiado">—</div>
       <div class="kpi-sub" id="kvFiadoSub">carregando…</div>
+      <p class="sync-note" data-sync="fiado" role="status"></p>
     </div>
     <div class="kpi-card full" onclick="irPara('viewReceber')">
       <div class="kpi-label">Recebido (faturado) — mês atual</div>
       <div class="kpi-value c-success num" id="kvRecebido">—</div>
       <div class="kpi-sub" id="kvRecebidoSub">carregando…</div>
+      <p class="sync-note" data-sync="recebido" role="status"></p>
     </div>
   </div>
 
-  <div class="section-title">📈 Crescimento</div>
+  <div class="section-title" id="homeGrowth">📈 Crescimento</div>
+  <p class="sync-note" data-sync="crescimento" role="status"></p>
   <div class="yoy-hero" id="yoyHero">
     <div class="yoy-hero-label">Este mês vs mesmo mês do ano passado</div>
     <div class="yoy-hero-mes" id="yoyHeroMes">—</div>
@@ -375,64 +464,71 @@ div[style*="monospace"]{display:none!important}
 <!-- VIEW: VENDAS -->
 <div class="view" id="viewVendas">
   <div class="date-nav">
-    <button class="date-nav-btn" onclick="navDate(-1)">←</button>
+    <button class="date-nav-btn" aria-label="Dia anterior" onclick="navDate(-1)">←</button>
     <div class="date-nav-info">
       <div id="svDataLabel" style="font-size:15px;font-weight:600;letter-spacing:-0.02em">—</div>
       <div id="svDataSub" style="font-size:11px;color:var(--text-muted);margin-top:2px;font-weight:500">—</div>
     </div>
-    <button class="date-nav-btn" onclick="navDate(+1)">→</button>
+    <button class="date-nav-btn" aria-label="Dia seguinte" onclick="navDate(+1)">→</button>
   </div>
+  <p class="sync-note" data-sync="caixa-dia" role="status">Carregando…</p>
   <div class="summary-row">
     <div class="sum-box"><div class="sum-label">Total</div><div class="sum-val c-success num" id="svTotal">—</div></div>
     <div class="sum-box"><div class="sum-label">Cupons</div><div class="sum-val num" id="svCupons">—</div></div>
   </div>
   <div class="section-title">Formas de pagamento</div>
   <div id="svFormas"><div class="empty">Carregando…</div></div>
-  <div class="section-title">Sangrias</div>
-  <div id="svSangrias"><div class="empty">Carregando…</div></div>
-  <div class="section-title">Fechamento por caixa</div>
-  <div id="svCaixas"><div class="empty">Carregando…</div></div>
+  <div id="svOutrasListas">
+    <div class="section-title">Retiradas de caixa</div>
+    <div id="svSangrias"><div class="empty">Carregando…</div></div>
+    <div class="section-title">Fechamento por caixa</div>
+    <div id="svCaixas"><div class="empty">Carregando…</div></div>
+  </div>
 </div>
 
 <!-- VIEW: A RECEBER -->
 <div class="view" id="viewReceber">
   <div class="summary-row">
-    <div class="sum-box"><div class="sum-label">Em aberto</div><div class="sum-val c-warning num" id="srAberto">—</div></div>
+    <div class="sum-box"><div class="sum-label">A vencer</div><div class="sum-val c-warning num" id="srAberto">—</div></div>
     <div class="sum-box"><div class="sum-label">Atrasado</div><div class="sum-val c-danger num" id="srAtrasado">—</div></div>
   </div>
+  <p class="sync-note" data-sync="receber" role="status"></p>
   <div class="section-title">Recebido este mês</div>
   <div class="sum-box" style="margin-bottom:14px;text-align:center">
     <div class="sum-label">Total recebido (faturado)</div>
     <div class="sum-val c-success num" id="srRecebido">—</div>
+    <p class="sync-note" data-sync="recebido" role="status"></p>
   </div>
   <div class="search-wrap">
-    <input id="srBusca" type="search" placeholder="Buscar cliente…" autocomplete="off"
-      oninput="filtrarReceber(filtroReceber)">
+    <input id="srBusca" type="search" aria-label="Buscar cliente" placeholder="Buscar cliente…" autocomplete="off">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
     <div id="srSugestoes" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg-surface);border:1px solid var(--border);border-radius:14px;margin-top:6px;z-index:10;max-height:200px;overflow-y:auto;box-shadow:var(--shadow-md)"></div>
   </div>
   <div class="filter-chips">
-    <div class="chip active" onclick="filtrarReceber('todos',this)">Todos</div>
-    <div class="chip" onclick="filtrarReceber('atrasado',this)">Atrasados</div>
-    <div class="chip" onclick="filtrarReceber('hoje',this)">Vencem hoje</div>
-    <div class="chip" onclick="filtrarReceber('recebido',this)">Recebidos</div>
+    <button type="button" class="chip active" data-receive-filter="todos" aria-pressed="true" onclick="filtrarReceber('todos')">Todos</button>
+    <button type="button" class="chip" data-receive-filter="atrasado" aria-pressed="false" onclick="filtrarReceber('atrasado')">Atrasados</button>
+    <button type="button" class="chip" data-receive-filter="hoje" aria-pressed="false" onclick="filtrarReceber('hoje')">Vencem hoje</button>
+    <button type="button" class="chip" data-receive-filter="recebido" aria-pressed="false" onclick="filtrarReceber('recebido')">Recebidos</button>
   </div>
   <div id="srLista"><div class="empty">Carregando…</div></div>
+  <button type="button" class="list-more" id="showMoreReceivables" hidden>Ver mais registros</button>
 </div>
 
 <!-- VIEW: A PAGAR -->
 <div class="view" id="viewPagar">
   <div class="summary-row">
-    <div class="sum-box"><div class="sum-label">Em aberto</div><div class="sum-val c-danger num" id="spAberto">—</div></div>
-    <div class="sum-box"><div class="sum-label">Vence hoje</div><div class="sum-val c-warning num" id="spHoje">—</div></div>
+    <div class="sum-box"><div class="sum-label" id="spTotalLabel">Total em aberto</div><div class="sum-val c-danger num" id="spTotal">—</div></div>
+    <div class="sum-box"><div class="sum-label">Boletos no filtro</div><div class="sum-val num" id="spQuantidade">—</div></div>
   </div>
+  <p class="sync-note" data-sync="pagar" role="status">Carregando…</p>
   <div class="filter-chips">
-    <div class="chip active" onclick="filtrarPagar('todos',this)">Todos</div>
-    <div class="chip" onclick="filtrarPagar('atrasado',this)">Atrasados</div>
-    <div class="chip" onclick="filtrarPagar('hoje',this)">Vence hoje</div>
-    <div class="chip" onclick="filtrarPagar('semana',this)">Esta semana</div>
+    <button type="button" class="chip active" data-pay-filter="todos" aria-pressed="true" onclick="filtrarPagar('todos')">Todos</button>
+    <button type="button" class="chip" data-pay-filter="atrasado" aria-pressed="false" onclick="filtrarPagar('atrasado')">Atrasados</button>
+    <button type="button" class="chip" data-pay-filter="hoje" aria-pressed="false" onclick="filtrarPagar('hoje')">Vence hoje</button>
+    <button type="button" class="chip" data-pay-filter="semana" aria-pressed="false" onclick="filtrarPagar('semana')">Esta semana</button>
   </div>
   <div id="spLista"><div class="empty">Carregando…</div></div>
+  <button type="button" class="list-more" id="showMorePayables" hidden>Ver mais boletos</button>
 </div>
 
 </div><!-- /content-area -->
@@ -465,12 +561,121 @@ div[style*="monospace"]{display:none!important}
 <script>
 const fmt = v => v == null ? '—' : 'R$\u00a0' + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtData = iso => { if(!iso) return '—'; const [y,m,d] = iso.substring(0,10).split('-'); return `${d}/${m}/${y}`; };
-const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hoje = () => isoLocal(new Date());
+const el = id => document.getElementById(id);
 
-document.getElementById('hdrDate').textContent = new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'});
+function atualizarCabecalho() {
+  el('hdrDate').dateTime = hoje();
+  el('hdrDate').textContent = new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'});
+}
+atualizarCabecalho();
 
-let CID = null, DATA = {};
+let CID = null;
+const DATA = {};
+const consultas = new Map();
 let dataSel = hoje();
+let ultimoHoje = dataSel;
+let iniciouResumo = false;
+const emVista = new Set();
+
+async function lerResposta(pedido) {
+  const { data, error } = await pedido;
+  if (error) throw error;
+  return data;
+}
+
+async function lerLinhas(pedido) {
+  const data = await lerResposta(pedido);
+  if (!Array.isArray(data)) throw new Error('Resposta sem lista');
+  return data;
+}
+
+function instanteTexto(instante) {
+  const hora = instante.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  return isoLocal(instante) === hoje() ? hora : fmtData(isoLocal(instante)) + ' às ' + hora;
+}
+
+function atualizarFaixa() {
+  if (encerrando) return;
+  const daTela = {
+    viewResumo:['pagar','caixa-hoje','receber','recebido','fiado','crescimento',
+      ...(!el('caixaTortoCard').hidden ? ['contato'] : [])],
+    viewVendas:['vendas:' + dataSel],
+    viewReceber:['receber','recebido',filtroReceber === 'recebido' ? 'lista-recebidos' : 'lista-receber'],
+    viewPagar:['pagar','fornecedores-pagar']
+  };
+  const grupos = daTela[document.querySelector('.view.active')?.id] || [];
+  const falhas = grupos.map(id => consultas.get(id)).filter(estado => estado?.fase === 'erro');
+  const offline = !navigator.onLine;
+  el('mobileSyncBanner').hidden = !offline && falhas.length === 0;
+  el('mobileSyncTitle').textContent = offline ? 'Sem conexão' : 'Não foi possível atualizar';
+  const fontes = offline ? grupos.map(id => consultas.get(id)).filter(Boolean) : falhas;
+  let horarios = fontes.filter(estado => estado.atualizado)
+    .map(estado => estado.atualizado.getTime());
+  if (!horarios.length && falhas.includes(consultas.get('fornecedores-pagar')) && consultas.get('pagar')?.atualizado) {
+    horarios = [consultas.get('pagar').atualizado.getTime()];
+  }
+  el('mobileSyncTime').textContent = horarios.length
+    ? 'Última atualização: ' + instanteTexto(new Date(Math.max(...horarios)))
+    : offline ? 'Conecte-se para consultar os valores.' : 'Sem leitura anterior para os dados com falha.';
+}
+
+function atualizarEstado(seletor, estado, mostrarHora = false) {
+  let texto = '';
+  if (!estado || estado.fase === 'carregando') texto = estado?.atualizado ? 'Atualizando…' : 'Carregando…';
+  if (estado?.fase === 'pronto' && mostrarHora) texto = 'Última atualização: ' + instanteTexto(estado.atualizado);
+  document.querySelectorAll(`[data-sync="${seletor}"]`).forEach(node => {
+    node.dataset.state = estado?.fase || 'carregando';
+    node.textContent = texto;
+    if (estado?.fase === 'erro') node.setAttribute('aria-label', 'Dados sem atualização');
+    else node.removeAttribute('aria-label');
+  });
+}
+
+async function consultar(chave, ler, renderizar) {
+  if (encerrando) return;
+  const estado = { ...consultas.get(chave), fase:'carregando' };
+  consultas.set(chave, estado);
+  renderizar(estado);
+  atualizarFaixa();
+  try {
+    if (!navigator.onLine) throw new Error('Sem conexão');
+    const valor = await ler();
+    if (consultas.get(chave) !== estado) return;
+    Object.assign(estado, { valor, atualizado:new Date(), fase:'pronto' });
+  } catch (erro) {
+    if (consultas.get(chave) !== estado) return;
+    estado.fase = 'erro';
+    console.warn('[DM Pay mobile] Falha na consulta', chave, erro?.code || erro?.name || '');
+  }
+  renderizar(estado);
+  atualizarFaixa();
+}
+
+function atualizarDados(chave, ler, renderizar) {
+  return consultar(chave, ler, estado => {
+    atualizarEstado(chave, estado);
+    if (estado.fase === 'pronto') renderizar(estado.valor);
+    if (estado.fase === 'erro' && !estado.atualizado) renderizar(null);
+  });
+}
+
+function totalEmReais(linhas) {
+  return linhas.reduce((centavos, linha) => {
+    if (linha.amount == null || !Number.isFinite(Number(linha.amount))) throw new Error('Valor ausente ou inválido');
+    return centavos + Math.round(Number(linha.amount) * 100);
+  }, 0) / 100;
+}
+
+function blocoVazio(texto) {
+  return `<div class="empty">${texto}</div>`;
+}
+
+function listaSemLeitura(estado) {
+  if (estado?.fase === 'erro') return '<div class="empty empty-error">Não foi possível carregar. Toque em Atualizar.</div>';
+  return blocoVazio('Carregando…');
+}
 
 /* NAVEGAÇÃO DE DATAS (view Vendas) */
 const DIAS_SEM = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
@@ -483,19 +688,49 @@ function atualizarDataLabel() {
   document.getElementById('svDataSub').textContent = dataSel === hoje() ? 'Hoje' : DIAS_SEM[dt.getDay()] + ' · ' + MESES_ABR[+m-1];
 }
 
-async function reloadVendasView(d) {
-  ['svFormas','svSangrias','svCaixas'].forEach(id => {
-    const el = document.getElementById(id); if (el) el.innerHTML = '<div class="empty">Carregando…</div>';
+function carregarVendas(d) {
+  return consultar('vendas:' + d, async () => {
+    const [vendas, caixas, sangrias] = await Promise.all([
+      lerLinhas(sbFetchAll(() => sb.from('daily_sales').select('payment_method,amount').eq('company_id',CID).eq('sale_date',d).order('id'))),
+      lerLinhas(sbFetchAll(() => sb.from('register_sessions').select('pdv_id,pdv_nome,operador_id,operador_nome,total_vendas,total_cupons').eq('company_id',CID).eq('session_date',d).order('pdv_id').order('operador_id'))),
+      lerLinhas(sbFetchAll(() => sb.from('cash_withdrawals').select('amount,operator,notes').eq('company_id',CID).eq('withdrawal_date',d).order('id')))
+    ]);
+    const cupons = caixas.length && caixas.every(r => r.total_cupons != null && Number.isFinite(Number(r.total_cupons)))
+      ? caixas.reduce((total, r) => total + Number(r.total_cupons), 0) : null;
+    return { vendas, caixas, sangrias, cupons, total:totalEmReais(vendas), totalSangrias:totalEmReais(sangrias) };
+  }, estado => {
+    if (d === dataSel) exibirVendas(estado);
   });
-  const [vRes, cRes, sRes] = await Promise.all([
-    sb.from('daily_sales').select('payment_method,amount').eq('company_id',CID).eq('sale_date',d),
-    sb.from('register_sessions').select('pdv_id,pdv_nome,operador_id,operador_nome,total_vendas,total_cupons').eq('company_id',CID).eq('session_date',d).order('pdv_id'),
-    sb.from('cash_withdrawals').select('amount,operator,notes').eq('company_id',CID).eq('withdrawal_date',d),
-  ]);
-  const vendas = vRes.data || [];
-  const total = vendas.reduce((s,r)=>s+Number(r.amount||0),0);
-  const svT = document.getElementById('svTotal'); if(svT) svT.textContent = fmt(total);
-  const svC = document.getElementById('svCupons'); if(svC) svC.textContent = vendas.length;
+}
+
+function loadCaixaResumo(d) {
+  return atualizarDados('caixa-hoje', async () => {
+    const [vendas, caixas] = await Promise.all([
+      lerLinhas(sbFetchAll(() => sb.from('daily_sales').select('amount').eq('company_id',CID).eq('sale_date',d).order('id'))),
+      lerLinhas(sbFetchAll(() => sb.from('register_sessions').select('pdv_id').eq('company_id',CID).eq('session_date',d).order('pdv_id').order('operador_id')))
+    ]);
+    return { total:totalEmReais(vendas), registros:vendas.length, caixas:new Set(caixas.map(r => r.pdv_id)).size };
+  }, dados => {
+    el('kvVendas').textContent = fmt(dados?.total);
+    el('kvVendasSub').textContent = dados ? dados.registros + ' registros' : '';
+    el('kvCaixas').textContent = dados?.caixas ?? '—';
+    el('kvCaixasSub').textContent = dados ? (dados.caixas === 0 ? 'Nenhum caixa registrado' : '') : '';
+  });
+}
+
+function exibirVendas(estado) {
+  atualizarEstado('caixa-dia', estado, true);
+  const dados = estado?.valor;
+  el('svTotal').textContent = fmt(dados?.total);
+  el('svCupons').textContent = dados?.cupons?.toLocaleString('pt-BR') ?? '—';
+  el('svOutrasListas').hidden = !dados && estado?.fase === 'erro';
+  if (!dados) {
+    ['svFormas','svSangrias','svCaixas'].forEach(id => {
+      el(id).innerHTML = listaSemLeitura(estado);
+    });
+    return;
+  }
+  const { vendas, caixas, sangrias:sang, totalSangrias:totSang } = dados;
   // formas
   const grupos = {};
   vendas.forEach(r=>{ const k=r.payment_method||'outro'; grupos[k]=(grupos[k]||0)+Number(r.amount||0); });
@@ -506,14 +741,12 @@ async function reloadVendasView(d) {
     ? '<div class="empty">Sem vendas neste dia.</div>'
     : `<div class="list-card">${[...pos,...neg].map(([k,v])=>`<div class="list-item"><div class="li-name">${esc(nomeForma(k))}</div><div class="li-val ${v<0||k==='troco'?'c-danger':'c-success'}">${fmt(v)}</div></div>`).join('')}</div>`;
   // sangrias
-  const sang = sRes.data || [];
-  const totSang = sang.reduce((s,r)=>s+Number(r.amount||0),0);
   const elS = document.getElementById('svSangrias');
-  if(elS) elS.innerHTML = !sang.length ? '<div class="empty">Nenhuma sangria.</div>'
-    : `<div class="list-card">${sang.map(r=>`<div class="list-item"><div><div class="li-name" style="color:var(--danger)">${esc(r.operator||'Operador')}</div><div class="li-sub">${esc(r.notes||'Retirada de caixa')}</div></div><div class="li-val c-danger">−${fmt(r.amount)}</div></div>`).join('')}<div class="list-item" style="border-top:1px solid var(--border-strong)"><div class="li-name" style="font-weight:700">Total sangrias</div><div class="li-val c-danger">−${fmt(totSang)}</div></div></div>`;
+  if(elS) elS.innerHTML = !sang.length ? '<div class="empty">Nenhuma retirada neste dia.</div>'
+    : `<div class="list-card">${sang.map(r=>`<div class="list-item"><div><div class="li-name" style="color:var(--danger)">${esc(r.operator||'Operador')}</div><div class="li-sub">${esc(r.notes||'Retirada de caixa')}</div></div><div class="li-val c-danger">${fmt(-Math.abs(Number(r.amount)))}</div></div>`).join('')}<div class="list-item" style="border-top:1px solid var(--border-strong)"><div class="li-name" style="font-weight:700">Total retirado</div><div class="li-val c-danger">${fmt(-Math.abs(totSang))}</div></div></div>`;
   // caixas
   const pdvs = {};
-  (cRes.data||[]).forEach(r=>{
+  caixas.forEach(r=>{
     if(!pdvs[r.pdv_id]) pdvs[r.pdv_id]={nome:r.pdv_nome||`PDV ${r.pdv_id}`,total:0,cupons:0,ops:{}};
     const k=r.operador_id||r.operador_nome||'?';
     if(!pdvs[r.pdv_id].ops[k]) pdvs[r.pdv_id].ops[k]={nome:r.operador_nome||`Op #${r.operador_id}`,total:0,cupons:0};
@@ -529,24 +762,140 @@ async function reloadVendasView(d) {
 
 function navDate(delta) {
   const [y,m,d] = dataSel.split('-').map(Number);
-  const dt = new Date(y, m-1, d+delta);
-  dataSel = dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+  dataSel = isoLocal(new Date(y, m-1, d+delta));
   atualizarDataLabel();
-  if (CID) reloadVendasView(dataSel);
+  if (CID) carregarVendas(dataSel);
 }
 
 /* NAVEGAÇÃO DE VIEWS */
 const navMap = {viewResumo:'nb-resumo',viewVendas:'nb-vendas',viewReceber:'nb-receber',viewPagar:'nb-pagar'};
 function irPara(viewId) {
+  const anterior = document.querySelector('.view.active')?.id;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(viewId).classList.add('active');
   if (navMap[viewId]) document.getElementById(navMap[viewId]).classList.add('active');
-  if (viewId === 'viewVendas') { atualizarDataLabel(); if (CID) reloadVendasView(dataSel); }
+  if (anterior !== viewId) document.querySelector('.content-area').scrollTop = 0;
+  if (viewId === 'viewVendas') {
+    atualizarDataLabel();
+    const estado = consultas.get('vendas:' + dataSel);
+    exibirVendas(estado);
+    if (CID && !estado) carregarVendas(dataSel);
+  } else if (viewId === 'viewPagar') {
+    filtrarPagar(filtroPagar);
+    if (CID && !consultas.has('pagar')) loadPagar(hoje());
+  } else if (viewId === 'viewReceber' && CID) {
+    carregarReceber(false);
+  }
+  atualizarFaixa();
 }
 
 /* AUTH */
+const tempoSemUso = 15 * 60 * 1000;
+let expiraMobile;
+let confirmado = false;
+let encerrando = false;
+let semFoco = false;
+let paginaSaindo = false;
+
+function ocultarMobile(estado) {
+  const dialogo = el('mobileExitDialog');
+  if (dialogo.open) dialogo.close('cancelar');
+  document.body.dataset.mobilePrivacy = estado;
+  el('mobilePrivacyTitle').textContent = estado === 'idle' ? 'Sessão pausada'
+    : estado === 'exit' ? 'Saindo da conta' : 'Valores ocultos';
+  el('mobilePrivacyDetail').textContent = estado === 'idle' ? 'Entre de novo para consultar os valores.' : 'DM Pay';
+}
+
+function encerrarMobile(motivo, nestaAba = true) {
+  if (encerrando) return;
+  encerrando = true;
+  clearTimeout(expiraMobile);
+  ocultarMobile(motivo);
+  consultas.clear();
+  Object.keys(DATA).forEach(chave => delete DATA[chave]);
+  document.querySelector('.content-area').replaceChildren();
+  if (nestaAba) DMPAY.signOutMobile(motivo);
+  else DMPAY.redirectMobileLogin(motivo);
+}
+
+function revalidarPrivacidade() {
+  clearTimeout(expiraMobile);
+  if (encerrando) return;
+  const motivo = DMPAY.mobileLockReason();
+  if (motivo) {
+    encerrarMobile(motivo, false);
+    return;
+  }
+  const agora = Date.now();
+  const ultimoUso = DMPAY.mobileActivity();
+  if (ultimoUso && (agora < ultimoUso || agora - ultimoUso >= tempoSemUso)) {
+    encerrarMobile('idle');
+    return;
+  }
+  if (!confirmado) return;
+  if (!ultimoUso) DMPAY.noteMobileActivity(agora);
+  expiraMobile = setTimeout(revalidarPrivacidade, tempoSemUso - (agora - (ultimoUso || agora)));
+  if (document.hidden || semFoco || paginaSaindo) ocultarMobile('privado');
+  else delete document.body.dataset.mobilePrivacy;
+}
+
+function marcarUso(evento) {
+  if (!evento.isTrusted || !confirmado || encerrando || document.body.dataset.mobilePrivacy) return;
+  const agora = Date.now();
+  const ultimoUso = DMPAY.mobileActivity();
+  if (agora < ultimoUso || (ultimoUso && agora - ultimoUso >= tempoSemUso)) {
+    revalidarPrivacidade();
+  } else if (agora - ultimoUso >= 1000) {
+    DMPAY.noteMobileActivity(agora);
+    revalidarPrivacidade();
+  }
+}
+
+function iniciarPrivacidade() {
+  ['pointerdown','keydown','scroll','wheel'].forEach(nome => {
+    document.addEventListener(nome, marcarUso, { capture:true, passive:true });
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && document.hasFocus()) semFoco = false;
+    revalidarPrivacidade();
+  });
+  window.addEventListener('blur', () => {
+    semFoco = true;
+    if (!encerrando) ocultarMobile('privado');
+  });
+  window.addEventListener('focus', () => {
+    semFoco = false;
+    revalidarPrivacidade();
+  });
+  window.addEventListener('pagehide', () => {
+    paginaSaindo = true;
+    if (!encerrando) ocultarMobile('privado');
+  });
+  window.addEventListener('pageshow', () => {
+    paginaSaindo = false;
+    revalidarPrivacidade();
+  });
+  window.addEventListener('storage', evento => {
+    if (evento.key === 'dmpay-auth' && evento.oldValue && !evento.newValue) {
+      encerrarMobile(DMPAY.mobileLockReason() || 'exit', false);
+    } else {
+      revalidarPrivacidade();
+    }
+  });
+  const dialogo = el('mobileExitDialog');
+  el('mobileExit').addEventListener('click', () => {
+    dialogo.returnValue = 'cancelar';
+    dialogo.showModal();
+  });
+  dialogo.addEventListener('close', () => {
+    if (dialogo.returnValue === 'sair') encerrarMobile('exit');
+  });
+  revalidarPrivacidade();
+}
+
 function waitAuth(cb, t=0) {
+  if (encerrando) return;
   if (window.DMPAY_COMPANY?.id) { CID = window.DMPAY_COMPANY.id; cb(); }
   else if (t < 40) setTimeout(() => waitAuth(cb, t+1), 250);
 }
@@ -556,238 +905,228 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 waitAuth(() => {
-  const tag = document.getElementById('brandTag');
-  if (tag) tag.textContent = window.DMPAY_COMPANY?.trade_name || window.DMPAY_COMPANY?.legal_name || 'DM Pay';
-  atualizarDataLabel();
-  Promise.all([loadVendas(), loadCaixas(), loadSangria(), loadReceber(), loadRecebido(), loadPagar(), loadFiado(), loadYoY(), loadCaixaTorto()]);
+  confirmado = true;
+  revalidarPrivacidade();
+  if (encerrando) return;
+  el('brandTag').textContent = window.DMPAY_COMPANY?.trade_name || window.DMPAY_COMPANY?.legal_name || 'DM Pay';
+  DMPAY.rememberMobileEmail(window.DMPAY_USER?.email);
+  el('mobileRefresh').addEventListener('click', atualizarMobile);
+  window.addEventListener('offline', atualizarFaixa);
+  window.addEventListener('online', () => {
+    if (!encerrando && !document.hidden && !el('mobileRefresh').disabled) atualizarMobile();
+  });
+  atualizarMobile();
 });
 
-/* ── CAIXA TORTO (boletos de fornecedor sem baixa) ── */
-function fmtCompact(v) {
-  const n = Number(v || 0);
-  if (n >= 1000000) return (n/1000000).toFixed(1).replace('.',',') + ' mi';
-  if (n >= 1000) return Math.round(n/1000).toLocaleString('pt-BR') + ' mil';
-  return Math.round(n).toString();
+el('showOverdue').addEventListener('click', () => {
+  filtrarPagar('atrasado');
+  irPara('viewPagar');
+});
+
+function quandoNecessario(chave, tarefa, recarregar) {
+  const estado = consultas.get(chave);
+  if (!estado || (recarregar && estado.fase !== 'carregando')) return tarefa();
 }
 
-function capitalize(s) {
-  if (!s) return '';
-  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+function carregarIndicadores(hj, recarregar) {
+  return Promise.all([
+    quandoNecessario('caixa-hoje', () => loadCaixaResumo(hj), recarregar),
+    quandoNecessario('receber', () => loadReceberResumo(hj), recarregar),
+    quandoNecessario('recebido', () => loadRecebidoResumo(hj), recarregar),
+    quandoNecessario('fiado', () => loadFiado(hj), recarregar)
+  ]);
 }
 
-async function loadCaixaTorto() {
-  try {
-    const { data, error } = await sb.rpc('get_payables_situation', { p_company_id: CID, p_today: hoje() });
-    if (error) { console.warn('get_payables_situation', error); return; }
-    const r = data && data[0];
-    const card = document.getElementById('caixaTortoCard');
-    if (!card) return;
-    if (!r || !r.vencidos_count || r.vencidos_count === 0) { card.style.display = 'none'; return; }
-    DATA.caixaTorto = r;
-    const primeiroNome = capitalize((r.operador_name || 'operador').split(' ')[0]);
-    document.getElementById('ctTotalCompact').textContent = fmtCompact(r.vencidos_total);
-    document.getElementById('ctCount').textContent = Number(r.vencidos_count).toLocaleString('pt-BR');
-    document.getElementById('ctDias').textContent = r.dias_sem_baixa ?? '?';
-    document.getElementById('ctUserName').textContent = primeiroNome;
-    document.getElementById('ctActionName').textContent = primeiroNome;
-    card.style.display = 'block';
-  } catch(e) { console.warn('loadCaixaTorto erro', e); }
+function carregarReceber(recarregar) {
+  const hj = hoje();
+  return Promise.all([
+    quandoNecessario('receber', () => loadReceberResumo(hj), recarregar),
+    quandoNecessario('recebido', () => loadRecebidoResumo(hj), recarregar),
+    carregarListaReceber(recarregar)
+  ]);
 }
 
-function falarComOperador() {
-  const r = DATA.caixaTorto;
-  if (!r) return;
-  const raw = (r.operador_phone || '').replace(/\D/g, '');
-  if (!raw) {
-    alert('Telefone do operador não cadastrado. Configure em Alertas > Destinatários.');
+function observarResumo() {
+  const indicadores = el('homeIndicators');
+  const crescimento = el('homeGrowth');
+  if (!('IntersectionObserver' in window)) {
+    carregarIndicadores(hoje(), false);
     return;
   }
-  // Normaliza pra formato internacional E.164 brasileiro
-  let phone = raw;
-  if (!phone.startsWith('55')) phone = '55' + phone;
-  const primeiroNome = capitalize((r.operador_name || 'operador').split(' ')[0]);
-  const totalFmt = Number(r.vencidos_total).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const diasTxt = r.dias_sem_baixa != null ? `há ${r.dias_sem_baixa} dias` : 'sem registro recente de baixa';
-  const msg = `${primeiroNome}, tem ${r.vencidos_count} boletos de fornecedor vencidos sem baixa (R$ ${totalFmt}). Você não dá baixa ${diasTxt}. Atualiza aí, meu fluxo de caixa tá todo torto.`;
-  const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-  window.open(url, '_blank');
+  const observador = new IntersectionObserver(entradas => {
+    for (const entrada of entradas) {
+      const id = entrada.target.id;
+      if (!entrada.isIntersecting) {
+        emVista.delete(id);
+        continue;
+      }
+      emVista.add(id);
+      if (encerrando || !el('viewResumo').classList.contains('active')) continue;
+      if (id === 'homeIndicators') carregarIndicadores(hoje(), false);
+      else quandoNecessario('crescimento', loadYoY, false);
+    }
+  }, { root:document.querySelector('.content-area'), threshold:0.01 });
+  observador.observe(indicadores);
+  observador.observe(crescimento);
 }
 
-/* ── VENDAS ── */
-async function loadVendas() {
-  const { data } = await sb.from('daily_sales').select('payment_method,amount').eq('company_id',CID).eq('sale_date',hoje());
-  DATA.vendas = data || [];
-  const total = DATA.vendas.reduce((s,r)=>s+Number(r.amount||0),0);
-  document.getElementById('kvVendas').textContent = fmt(total);
-  document.getElementById('kvVendasSub').textContent = DATA.vendas.length + ' registros';
-  renderVendas();
+async function atualizarMobile() {
+  if (encerrando) return;
+  const botao = el('mobileRefresh');
+  botao.disabled = true;
+  atualizarCabecalho();
+  const hj = hoje();
+  if (dataSel === ultimoHoje) dataSel = hj;
+  ultimoHoje = hj;
+  atualizarDataLabel();
+  try {
+    const tela = document.querySelector('.view.active').id;
+    if (tela === 'viewVendas') await carregarVendas(dataSel);
+    else if (tela === 'viewReceber') await carregarReceber(true);
+    else {
+      await loadPagar(hj);
+      if (encerrando) return;
+      if (!iniciouResumo) {
+        iniciouResumo = true;
+        observarResumo();
+      }
+      if (document.querySelector('.view.active').id === 'viewResumo') {
+        const temVencido = consultas.get('pagar')?.valor?.quantidadeVencidos > 0;
+        await Promise.all([
+          temVencido ? quandoNecessario('contato', loadContatoVencidos, true) : undefined,
+          emVista.has('homeIndicators') ? carregarIndicadores(hj, true) : undefined,
+          emVista.has('homeGrowth') ? quandoNecessario('crescimento', loadYoY, true) : undefined
+        ]);
+      }
+    }
+  } finally {
+    botao.disabled = false;
+  }
 }
 
-async function loadCaixas() {
-  const { data } = await sb.from('register_sessions')
-    .select('pdv_id,pdv_nome,operador_id,operador_nome,total_vendas,total_cupons')
-    .eq('company_id',CID).eq('session_date',hoje()).order('pdv_id');
-  DATA.raw_caixas = data || [];
-  const pdvs = {};
-  DATA.raw_caixas.forEach(r => {
-    if (!pdvs[r.pdv_id]) pdvs[r.pdv_id] = {nome:r.pdv_nome||`PDV ${r.pdv_id}`,total:0,cupons:0,ops:{}};
-    const k = r.operador_id||r.operador_nome||'?';
-    if (!pdvs[r.pdv_id].ops[k]) pdvs[r.pdv_id].ops[k] = {nome:r.operador_nome||`Op #${r.operador_id}`,total:0,cupons:0};
-    pdvs[r.pdv_id].ops[k].total += Number(r.total_vendas||0);
-    pdvs[r.pdv_id].ops[k].cupons += Number(r.total_cupons||0);
-    pdvs[r.pdv_id].total += Number(r.total_vendas||0);
-    pdvs[r.pdv_id].cupons += Number(r.total_cupons||0);
-  });
-  DATA.pdvs = pdvs;
-  const qtd = Object.keys(pdvs).length;
-  const elC = document.getElementById('kvCaixas'); if(elC) elC.textContent = qtd;
-  const elS = document.getElementById('kvCaixasSub'); if(elS) elS.textContent = qtd===0?'nenhum aberto':`${qtd} PDV${qtd>1?'s':''} hoje`;
-  renderVendas();
+
+function renderContato(estado) {
+  const link = el('ctWhatsApp');
+  const status = el('ctContactStatus');
+  const telefone = estado.fase === 'pronto' ? estado.valor : null;
+  atualizarEstado('contato', estado);
+  link.hidden = !telefone;
+  link.removeAttribute('href');
+  status.textContent = '';
+  if (telefone) {
+    const mensagem = 'Olá! Pode conferir os boletos vencidos que ainda estão sem confirmação no DM Pay, por favor?';
+    link.href = `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
+  } else if (estado.fase === 'pronto') {
+    status.textContent = 'A loja ainda não definiu um contato para conferência.';
+  }
+}
+
+function loadContatoVencidos() {
+  return consultar('contato', async () => {
+    const registro = await lerResposta(sb.from('whatsapp_settings')
+      .select('telefone:content_flags->>mobile_payables_phone')
+      .eq('company_id', CID).maybeSingle());
+    const telefone = registro?.telefone ?? '';
+    return /^55[1-9][0-9]{9,10}$/.test(telefone) ? telefone : '';
+  }, renderContato);
 }
 
 const FORMA_LABEL = {dinheiro:'Dinheiro',pix:'PIX',credito:'Cartão Crédito',debito:'Cartão Débito',a_prazo:'A Prazo',troco:'Troco',fiado:'Fiado'};
 function nomeForma(k){return FORMA_LABEL[k]||(k.charAt(0).toUpperCase()+k.slice(1).replace(/_/g,' '));}
 
-function renderVendas() {
-  if (!DATA.vendas || !DATA.pdvs) return;
-  const total = DATA.vendas.reduce((s,r)=>s+Number(r.amount||0),0);
-  document.getElementById('svTotal').textContent = fmt(total);
-  document.getElementById('svCupons').textContent = DATA.vendas.length;
-  // formas de pagamento
-  const grupos = {};
-  DATA.vendas.forEach(r => { const k=r.payment_method||'Outro'; grupos[k]=(grupos[k]||0)+Number(r.amount||0); });
-  // separar positivos dos negativos (troco)
-  const positivos = Object.entries(grupos).filter(([,v])=>v>=0).sort((a,b)=>b[1]-a[1]);
-  const negativos = Object.entries(grupos).filter(([,v])=>v<0);
-  const todasFormas = [...positivos,...negativos];
-  document.getElementById('svFormas').innerHTML = todasFormas.length === 0
-    ? '<div class="empty">Sem vendas registradas hoje.</div>'
-    : `<div class="list-card">${todasFormas.map(([k,v])=>{
-        const isNeg = v < 0 || k==='troco';
-        return `<div class="list-item">
-          <div class="li-name">${esc(nomeForma(k))}</div>
-          <div class="li-val ${isNeg?'c-danger':'c-success'}">${fmt(v)}</div>
-        </div>`;
-      }).join('')}</div>`;
-  // caixas
-  const pdvEntries = Object.entries(DATA.pdvs);
-  document.getElementById('svCaixas').innerHTML = pdvEntries.length === 0
-    ? '<div class="empty">Nenhum caixa aberto hoje.</div>'
-    : pdvEntries.map(([pdvId,p],i) => {
-        const ops = Object.values(p.ops);
-        return `<div class="pdv-card">
-          <div class="pdv-head" onclick="togglePdv('pdvops-${i}')">
-            <div>
-              <div class="pdv-nome">${esc(p.nome)}</div>
-              <div class="pdv-cupons">${p.cupons} cupons</div>
-            </div>
-            <div class="pdv-total">${fmt(p.total)}</div>
-          </div>
-          ${ops.length ? `<div class="pdv-ops" id="pdvops-${i}">${ops.map(op=>`
-            <div class="op-row">
-              <span class="op-nome">${esc(op.nome)}</span>
-              <span class="op-val">${fmt(op.total)}</span>
-            </div>`).join('')}</div>` : ''}
-        </div>`;
-      }).join('');
+
+function loadReceberResumo(hj) {
+  return atualizarDados('receber', async () => {
+    const [resumo] = await lerLinhas(sb.rpc('get_receivables_summary', { p_company_id: CID, p_today: hj }));
+    if (!resumo || ['total_amount','overdue_amount','total_count','overdue_count'].some(campo =>
+      resumo[campo] == null || !Number.isFinite(Number(resumo[campo])))) {
+      throw new Error('Resumo a receber incompleto');
+    }
+    return resumo;
+  }, resumo => {
+    el('kvReceber').textContent = resumo ? fmt(Number(resumo.total_amount)) : '—';
+    el('kvReceberSub').textContent = resumo ? `${resumo.total_count} títulos · ${resumo.overdue_count} atrasado(s)` : '';
+    el('srAberto').textContent = resumo ? fmt(Number(resumo.total_amount) - Number(resumo.overdue_amount)) : '—';
+    el('srAtrasado').textContent = resumo ? fmt(Number(resumo.overdue_amount)) : '—';
+  });
 }
 
-/* ── RECEBER ── */
-async function loadReceber() {
+function recebidosNoMes(hj, colunas) {
+  const [ano, mes] = hj.split('-').map(Number);
+  const inicio = isoLocal(new Date(ano, mes - 1, 1));
+  const fim = isoLocal(new Date(ano, mes, 1));
+  return sb.from('receivables').select(colunas).eq('company_id', CID).eq('status', 'received')
+    .gte('received_at', inicio + 'T00:00:00').lt('received_at', fim + 'T00:00:00');
+}
+
+function loadRecebidoResumo(hj) {
+  return atualizarDados('recebido', async () => {
+    const lista = await lerLinhas(sbFetchAll(() => recebidosNoMes(hj,'amount').order('id')));
+    return { total:totalEmReais(lista), quantidade:lista.length };
+  }, dados => {
+    el('kvRecebido').textContent = fmt(dados?.total);
+    el('kvRecebidoSub').textContent = dados ? `${dados.quantidade} recebimentos este mês` : '';
+    el('srRecebido').textContent = fmt(dados?.total);
+  });
+}
+
+function carregarListaReceber(recarregar) {
+  const recebidos = filtroReceber === 'recebido';
+  const chave = recebidos ? 'lista-recebidos' : 'lista-receber';
+  const tabela = recebidos ? 'recebido' : 'receber';
   const hj = hoje();
-
-  // KPI via RPC — sem limite de 1000 rows
-  const { data: kpi } = await sb.rpc('get_receivables_summary', { p_company_id: CID, p_today: hj });
-  const resumo = kpi && kpi[0] ? kpi[0] : { total_amount:0, total_count:0, overdue_amount:0, overdue_count:0 };
-  document.getElementById('kvReceber').textContent = fmt(Number(resumo.total_amount));
-  document.getElementById('kvReceberSub').textContent = `${resumo.total_count} títulos · ${resumo.overdue_count} atrasado(s)`;
-  document.getElementById('srAberto').textContent = fmt(Number(resumo.total_amount) - Number(resumo.overdue_amount));
-  document.getElementById('srAtrasado').textContent = fmt(Number(resumo.overdue_amount));
-
-  // Lista com paginação completa (lotes de 1000)
-  let todos = [], from = 0;
-  while (true) {
-    const { data: lote } = await sb.from('receivables')
-      .select('id,amount,due_date,status,customers(name)')
-      .eq('company_id', CID).in('status', ['open','overdue'])
-      .order('due_date').range(from, from + 999);
-    if (!lote || lote.length === 0) break;
-    todos = todos.concat(lote);
-    if (lote.length < 1000) break;
-    from += 1000;
-  }
-  DATA.receber = todos;
-  filtrarReceber('todos');
+  return quandoNecessario(chave, () => consultar(chave, () => lerLinhas(sbFetchAll(() => recebidos
+    ? recebidosNoMes(hj,'id,amount,received_at,customers(name)').order('received_at',{ ascending:false }).order('id')
+    : sb.from('receivables').select('id,customer_id,amount,due_date,status,customers(name)')
+      .eq('company_id', CID).in('status', ['open','overdue']).order('due_date').order('id')
+  )), estado => {
+    if (estado.fase === 'pronto') DATA[tabela] = estado.valor;
+    if ((filtroReceber === 'recebido') === recebidos) filtrarReceber(filtroReceber, false);
+  }), recarregar);
 }
 
-async function loadRecebido() {
-  const hj = hoje(); const [y,m] = hj.split('-');
-  const ini = `${y}-${m}-01`, fim = `${y}-${m}-${new Date(+y,+m,0).getDate()}T23:59:59`;
-  const { data } = await sb.from('receivables').select('id,amount,received_at,customers(name)')
-    .eq('company_id',CID).eq('status','received').gte('received_at',ini).lte('received_at',fim)
-    .order('received_at',{ascending:false});
-  DATA.recebido = data || [];
-  const total = DATA.recebido.reduce((s,r)=>s+Number(r.amount||0),0);
-  document.getElementById('kvRecebido').textContent = fmt(total);
-  document.getElementById('kvRecebidoSub').textContent = `${DATA.recebido.length} recebimentos este mês`;
-  document.getElementById('srRecebido').textContent = fmt(total);
-}
-
-/* ── SANGRIA ── */
-async function loadSangria() {
-  const { data } = await sb.from('cash_withdrawals')
-    .select('amount,operator,notes,withdrawal_date')
-    .eq('company_id', CID)
-    .eq('withdrawal_date', hoje());
-  DATA.sangrias = data || [];
-  const total = DATA.sangrias.reduce((s,r)=>s+Number(r.amount||0),0);
-  const el = document.getElementById('svSangrias');
-  if (!el) return;
-  if (!DATA.sangrias.length) { el.innerHTML='<div class="empty">Nenhuma sangria hoje.</div>'; return; }
-  const esc = s => s == null ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-  el.innerHTML = `<div class="list-card">${DATA.sangrias.map(r=>`
-    <div class="list-item">
-      <div>
-        <div class="li-name" style="color:var(--danger)">${esc(r.operator||'Operador')}</div>
-        <div class="li-sub">${esc(r.notes||'Retirada de caixa')}</div>
-      </div>
-      <div class="li-val c-danger">−${fmt(r.amount)}</div>
-    </div>`).join('')}
-    <div class="list-item" style="border-top:1px solid var(--border-strong)">
-      <div class="li-name" style="font-weight:700">Total sangrias</div>
-      <div class="li-val c-danger">−${fmt(total)}</div>
-    </div>
-  </div>`;
-}
-
-/* ── FIADO ── */
-async function loadFiado() {
-  const hj = hoje();
-  const inicio = hj + 'T00:00:00';
-  const fim    = hj + 'T23:59:59';
-  const { data } = await sb.from('receivables')
-    .select('id,amount,received_at,customers(name)')
-    .eq('company_id', CID)
-    .gte('received_at', inicio)
-    .lte('received_at', fim)
-    .not('received_at','is',null);
-  DATA.fiado = data || [];
-  const total = DATA.fiado.reduce((s,r)=>s+Number(r.amount||0),0);
-  const el = document.getElementById('kvFiado'); if(el) el.textContent = fmt(total);
-  const els = document.getElementById('kvFiadoSub');
-  if(els) els.textContent = DATA.fiado.length === 0
-    ? 'Nenhum cliente quitou fiado hoje'
-    : `${DATA.fiado.length} cliente${DATA.fiado.length>1?'s':''} quitaram hoje`;
+function loadFiado(hj) {
+  return atualizarDados('fiado', async () => {
+    const [ano, mes, dia] = hj.split('-').map(Number);
+    const seguinte = isoLocal(new Date(ano, mes - 1, dia + 1));
+    const lista = await lerLinhas(sbFetchAll(() => sb.from('receivables').select('amount')
+      .eq('company_id', CID).gte('received_at', hj + 'T00:00:00').lt('received_at', seguinte + 'T00:00:00')
+      .order('id')));
+    return { quantidade:lista.length, total:totalEmReais(lista) };
+  }, dados => {
+    el('kvFiado').textContent = fmt(dados?.total);
+    if (!dados) {
+      el('kvFiadoSub').textContent = '';
+      return;
+    }
+    const n = dados.quantidade;
+    el('kvFiadoSub').textContent = n === 0 ? 'Nenhum cliente quitou fiado hoje'
+      : n === 1 ? '1 cliente quitou hoje' : `${n} clientes quitaram hoje`;
+  });
 }
 
 /* ── YoY CRESCIMENTO ── */
-async function loadYoY() {
+function loadYoY() {
+  return atualizarDados('crescimento',
+    () => lerLinhas(sb.rpc('get_yoy_sales', { p_company_id: CID })),
+    renderYoY);
+}
+
+function renderYoY(data) {
   const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
   const MESES_LONG = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const fmtK = v => { const n=Number(v||0); if(n>=1000000) return 'R$'+(n/1000000).toFixed(1).replace('.',',')+'M'; if(n>=1000) return 'R$'+Math.round(n/1000)+'k'; return 'R$'+Math.round(n); };
 
-  const { data } = await sb.rpc('get_yoy_sales', { p_company_id: CID });
-  if (!data || !data.length) return;
+  el('yoyHeroMes').textContent = '—';
+  el('yoyHeroVal').textContent = '—';
+  el('yoyHeroPct').textContent = '—';
+  el('yoyHeroPct').className = 'yoy-hero-pct';
+  el('yoyHeroVs').textContent = data ? 'Sem comparação disponível' : '';
+  el('yoyProjVal').textContent = '—';
+  if (!data?.length) {
+    el('yoyBars').textContent = '';
+    return;
+  }
 
   const mat = {};
   for (const r of data) {
@@ -853,14 +1192,26 @@ async function loadYoY() {
 }
 
 let filtroReceber = 'todos';
-function filtrarReceber(f, chipEl) {
+const tamanhoLoteReceber = 25;
+let limiteReceber = tamanhoLoteReceber;
+function filtrarReceber(f, buscar = true) {
+  if (filtroReceber !== f) limiteReceber = tamanhoLoteReceber;
   filtroReceber = f;
-  if (chipEl) {
-    document.querySelectorAll('#viewReceber .chip').forEach(c=>c.classList.remove('active'));
-    chipEl.classList.add('active');
-  }
+  document.querySelectorAll('[data-receive-filter]').forEach(botao => {
+    const ativo = botao.dataset.receiveFilter === f;
+    botao.classList.toggle('active', ativo);
+    botao.setAttribute('aria-pressed', ativo);
+  });
+  if (buscar && CID) carregarListaReceber(false);
   const hj = hoje();
   const busca = (document.getElementById('srBusca')?.value||'').toLowerCase().trim();
+  const grupo = f === 'recebido' ? 'recebido' : 'receber';
+  el('showMoreReceivables').hidden = true;
+  if (!DATA[grupo]) {
+    const estado = consultas.get(f === 'recebido' ? 'lista-recebidos' : 'lista-receber');
+    el('srLista').innerHTML = listaSemLeitura(estado);
+    return;
+  }
   let lista = [];
   let modoRecebido = false;
   if (f === 'recebido') {
@@ -879,7 +1230,8 @@ function filtrarReceber(f, chipEl) {
 
   if (modoRecebido) {
     // lista simples para recebidos
-    document.getElementById('srLista').innerHTML = `<div class="list-card">${lista.map(r=>`
+    el('showMoreReceivables').hidden = lista.length <= limiteReceber;
+    document.getElementById('srLista').innerHTML = `<div class="list-card">${lista.slice(0, limiteReceber).map(r=>`
       <div class="list-item">
         <div><div class="li-name">${esc(r.customers?.name||'Cliente')}</div><div class="li-sub">${fmtData(r.received_at?.substring(0,10))} <span class="badge badge-received">Recebido</span></div></div>
         <div><div class="li-val c-success">${fmt(r.amount)}</div></div>
@@ -891,15 +1243,17 @@ function filtrarReceber(f, chipEl) {
   const hj2 = hoje();
   const porCliente = {};
   lista.forEach(r => {
-    const id = r.customers?.name || r.customer_id || 'Sem nome';
-    if (!porCliente[id]) porCliente[id] = { nome: id, total: 0, atrasado: 0, titulos: [] };
+    const nome = r.customers?.name || 'Sem nome';
+    const id = r.customer_id || nome;
+    if (!porCliente[id]) porCliente[id] = { nome, total: 0, atrasado: 0, titulos: [] };
     const at = r.status==='overdue'||(r.status==='open'&&r.due_date<hj2);
     porCliente[id].total += Number(r.amount||0);
     if (at) porCliente[id].atrasado += Number(r.amount||0);
     porCliente[id].titulos.push(r);
   });
   const clientes = Object.values(porCliente).sort((a,b)=>b.total-a.total);
-  document.getElementById('srLista').innerHTML = clientes.map((c,i)=>{
+  el('showMoreReceivables').hidden = clientes.length <= limiteReceber;
+  document.getElementById('srLista').innerHTML = clientes.slice(0, limiteReceber).map((c,i)=>{
     const temAtrasado = c.atrasado > 0;
     const titulos = c.titulos.map(r=>{
       const at = r.status==='overdue'||(r.status==='open'&&r.due_date<hj2);
@@ -920,65 +1274,130 @@ function filtrarReceber(f, chipEl) {
   }).join('');
 }
 
+el('showMoreReceivables').addEventListener('click', () => {
+  limiteReceber += tamanhoLoteReceber;
+  filtrarReceber(filtroReceber, false);
+});
+el('srBusca').addEventListener('input', () => {
+  limiteReceber = tamanhoLoteReceber;
+  filtrarReceber(filtroReceber, false);
+});
+
+
 /* ── PAGAR ── */
-async function loadPagar() {
-  const hj = hoje();
-
-  // KPI via RPC — sem limite de 1000 rows
-  const { data: kpi } = await sb.rpc('get_payables_summary', { p_company_id: CID, p_today: hj });
-  const resumo = kpi && kpi[0] ? kpi[0] : { total_amount:0, total_count:0, vence_hoje_amount:0, vence_hoje_count:0 };
-  document.getElementById('kvPagar').textContent = fmt(Number(resumo.total_amount));
-  document.getElementById('kvPagarSub').textContent = `${resumo.total_count} títulos em aberto`;
-  document.getElementById('spAberto').textContent = fmt(Number(resumo.total_amount));
-  document.getElementById('spHoje').textContent = fmt(Number(resumo.vence_hoje_amount));
-
-  // Lista com paginação completa (lotes de 1000)
-  let todos = [], from = 0;
-  while (true) {
-    const { data: lote } = await sb.from('payables')
-      .select('id,amount,due_date,status,description,suppliers(trade_name,legal_name)')
-      .eq('company_id', CID).eq('status', 'open')
-      .order('due_date').range(from, from + 999);
-    if (!lote || lote.length === 0) break;
-    todos = todos.concat(lote);
-    if (lote.length < 1000) break;
-    from += 1000;
-  }
-  DATA.pagar = todos;
-  filtrarPagar('todos');
+function loadPagar(hj) {
+  return consultar('pagar', async () => {
+    // A lista e os totais exibem a mesma leitura. Nenhum lote parcial substitui a leitura anterior.
+    const lista = await lerLinhas(sbFetchAll(() => sb.from('payables')
+      .select('id,amount,due_date')
+      .eq('company_id', CID).in('status', ['open','overdue']).order('due_date').order('id')));
+    const hoje = lista.filter(r => r.due_date === hj);
+    const atrasados = lista.filter(r => r.due_date < hj);
+    return { lista, hj, fornecedores:new Map(), total:totalEmReais(lista), hoje:totalEmReais(hoje),
+      vencido:totalEmReais(atrasados), quantidadeVencidos:atrasados.length };
+  }, estado => {
+    atualizarEstado('pagar', estado, true);
+    if (estado.fase === 'erro' && !estado.atualizado) filtrarPagar(filtroPagar);
+    if (estado.fase !== 'pronto') return;
+    const dados = estado.valor;
+    consultas.delete('fornecedores-pagar');
+    el('kvPagar').textContent = fmt(dados.total);
+    el('homePayToday').textContent = fmt(dados.hoje);
+    el('homePayOverdue').textContent = fmt(dados.vencido);
+    const n = dados.quantidadeVencidos;
+    el('caixaTortoCard').hidden = n === 0;
+    el('ctCount').textContent = n === 1 ? '1 boleto vencido ainda em aberto.'
+      : `${n.toLocaleString('pt-BR')} boletos vencidos ainda em aberto.`;
+    filtrarPagar(filtroPagar);
+  });
 }
 
 let filtroPagar = 'todos';
-function filtrarPagar(f, chipEl) {
+const tamanhoLotePagar = 25;
+let limitePagar = tamanhoLotePagar;
+function filtrarPagar(f) {
+  if (filtroPagar !== f) limitePagar = tamanhoLotePagar;
   filtroPagar = f;
-  if (chipEl) {
-    document.querySelectorAll('#viewPagar .chip').forEach(c=>c.classList.remove('active'));
-    chipEl.classList.add('active');
+  document.querySelectorAll('[data-pay-filter]').forEach(botao => {
+    const ativo = botao.dataset.payFilter === f;
+    botao.classList.toggle('active', ativo);
+    botao.setAttribute('aria-pressed', ativo);
+  });
+  const estado = consultas.get('pagar');
+  const area = el('spLista');
+  const titulos = { todos:'Total em aberto', atrasado:'Total vencido', hoje:'Total de hoje', semana:'Total no período' };
+  el('spTotalLabel').textContent = titulos[f];
+  if (!estado?.valor) {
+    el('spTotal').textContent = '—';
+    el('spQuantidade').textContent = '—';
+    el('showMorePayables').hidden = true;
+    area.innerHTML = listaSemLeitura(estado);
+    return;
   }
-  const hj = hoje();
-  const semana = new Date(); semana.setDate(semana.getDate()+7);
-  const fimSemana = semana.toISOString().substring(0,10);
-  const lista = (DATA.pagar||[]).filter(r => {
-    const atrasado = r.due_date < hj;
-    if (f==='atrasado') return atrasado;
-    if (f==='hoje') return r.due_date===hj;
-    if (f==='semana') return r.due_date>=hj && r.due_date<=fimSemana;
+  const { hj, lista, fornecedores } = estado.valor;
+  const [ano, mes, dia] = hj.split('-').map(Number);
+  const fimSemana = isoLocal(new Date(ano, mes - 1, dia + 7));
+  const visiveis = lista.filter(r => {
+    if (f === 'atrasado') return r.due_date < hj;
+    if (f === 'hoje') return r.due_date === hj;
+    if (f === 'semana') return r.due_date >= hj && r.due_date <= fimSemana;
     return true;
   });
-  if (!lista.length) { document.getElementById('spLista').innerHTML='<div class="empty">Nenhum registro encontrado.</div>'; return; }
-  document.getElementById('spLista').innerHTML = `<div class="list-card">${lista.map(r => {
-    const atrasado = r.due_date<hj;
-    const venceHoje = r.due_date===hj;
-    const badge = atrasado ? 'badge-overdue">Atrasado' : venceHoje ? 'badge-today">Hoje' : 'badge-open">Em aberto';
-    const nome = r.suppliers?.trade_name||r.suppliers?.legal_name||r.description||'Fornecedor';
-    return `<div class="list-item">
-      <div><div class="li-name">${esc(nome)}</div><div class="li-sub">${fmtData(r.due_date)} <span class="badge ${badge}</span></div></div>
-      <div><div class="li-val c-danger">${fmt(r.amount)}</div></div>
-    </div>`;
-  }).join('')}</div>`;
+  el('spTotal').textContent = fmt(totalEmReais(visiveis));
+  el('spQuantidade').textContent = visiveis.length.toLocaleString('pt-BR');
+  el('showMorePayables').hidden = visiveis.length <= limitePagar;
+  if (!visiveis.length) {
+    consultas.delete('fornecedores-pagar');
+    area.innerHTML = blocoVazio(f === 'atrasado' ? 'Nenhum boleto vencido.' : 'Nenhum registro encontrado.');
+    atualizarFaixa();
+    return;
+  }
+  const exibidos = visiveis.slice(0, limitePagar);
+  const montar = () => {
+    area.innerHTML = `<div class="list-card">${exibidos.map(r => {
+      const atrasado = r.due_date < hj;
+      const venceHoje = r.due_date === hj;
+      const classe = atrasado ? 'badge-overdue' : venceHoje ? 'badge-today' : 'badge-open';
+      const situacao = atrasado ? 'Atrasado' : venceHoje ? 'Hoje' : 'Em aberto';
+      const nome = fornecedores.get(r.id) || 'Fornecedor';
+      return `
+        <div class="list-item">
+          <div><div class="li-name">${esc(nome)}</div><div class="li-sub">${fmtData(r.due_date)} <span class="badge ${classe}">${situacao}</span></div></div>
+          <div><div class="li-val c-danger">${fmt(r.amount)}</div></div>
+        </div>`;
+    }).join('')}</div>`;
+  };
+  montar();
+  if (!el('viewPagar').classList.contains('active')) return;
+  const faltantes = exibidos.map(r => r.id).filter(id => !fornecedores.has(id));
+  if (!faltantes.length) {
+    consultas.delete('fornecedores-pagar');
+    atualizarFaixa();
+    return;
+  }
+  const anterior = consultas.get('fornecedores-pagar');
+  const chaveLote = faltantes.join(',');
+  if (anterior?.fase === 'carregando' && anterior.lote === chaveLote) return;
+  consultar('fornecedores-pagar', () => lerLinhas(sb.from('payables')
+    .select('id,description,suppliers(trade_name,legal_name)')
+    .eq('company_id', CID).in('id', faltantes)
+  ), detalhe => {
+    detalhe.lote = chaveLote;
+    if (detalhe.fase !== 'pronto' || consultas.get('pagar')?.valor?.fornecedores !== fornecedores) return;
+    faltantes.forEach(id => fornecedores.set(id, ''));
+    detalhe.valor.forEach(r => fornecedores.set(r.id, r.suppliers?.trade_name || r.suppliers?.legal_name || r.description || ''));
+    if (filtroPagar === f) montar();
+  });
 }
 
+el('showMorePayables').addEventListener('click', () => {
+  limitePagar += tamanhoLotePagar;
+  filtrarPagar(filtroPagar);
+});
+
 function togglePdv(id) { const el=document.getElementById(id); if(el) el.classList.toggle('open'); }
+
+iniciarPrivacidade();
 </script>
 </body>
 </html>

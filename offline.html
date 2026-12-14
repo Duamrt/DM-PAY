@@ -57,7 +57,7 @@
     }
     button:hover{background:#1D4ED8}
     button:active{transform:scale(.98)}
-    .small{font-size:12px;color:#9CA3AF;margin-top:14px}
+    .small{font-size:12px;color:#6B7280;margin-top:14px}
   </style>
 </head>
 <body>
@@ -65,19 +65,29 @@
     <div class="icon">DM</div>
     <div class="status"><span class="status-dot"></span>Sem conexão</div>
     <h1>Você está offline</h1>
-    <p>Não conseguimos contatar o servidor. Verifique sua conexão e tente novamente — seus dados estão seguros.</p>
-    <button onclick="location.reload()">Tentar de novo</button>
+    <p>Conecte-se à internet para entrar e consultar os valores do DM Pay.</p>
+    <button type="button" id="retryOffline">Tentar de novo</button>
     <div class="small" id="last-sync"></div>
   </div>
   <script>
-    // Tenta voltar automaticamente quando a rede voltar
-    window.addEventListener('online', () => location.reload());
-    // Mostra última versão cacheada
-    if ('caches' in window) {
-      caches.keys().then(keys => {
-        const dm = keys.find(k => k.startsWith('dmpay'));
-        if (dm) document.getElementById('last-sync').textContent = 'Versão local: ' + dm.replace('dmpay-mobile-','');
-      });
+    function tentarNovamente() {
+      if (location.pathname.endsWith('/offline.html')) location.replace('mobile.html');
+      else location.reload();
+    }
+    document.getElementById('retryOffline').addEventListener('click', tentarNovamente);
+    window.addEventListener('online', tentarNovamente);
+    const controller = navigator.serviceWorker?.controller;
+    if (controller) {
+      const channel = new MessageChannel();
+      const timeout = setTimeout(() => channel.port1.close(), 1500);
+      channel.port1.onmessage = ({ data }) => {
+        clearTimeout(timeout);
+        channel.port1.close();
+        if (/^v\d{8}$/.test(data)) {
+          document.getElementById('last-sync').textContent = data.slice(0,5) + ' · build ' + data.slice(1);
+        }
+      };
+      controller.postMessage({ type:'DMPAY_BUILD' }, [channel.port2]);
     }
   </script>
 </body>

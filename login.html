@@ -12,8 +12,8 @@
   <script src="https://js.hcaptcha.com/1/api.js?onload=onHcaptchaLoad" async defer></script>
   <script src="https://unpkg.com/lucide@1.14.0/dist/umd/lucide.min.js" integrity="sha384-jB6ZXxyEV94yzTxgLMvrwwNbn/pTTqwrMDI+v8FV5o5FnId/yn3DJwSdrDujU9A7" crossorigin="anonymous"></script>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12081257"></script>
-  <script src="dmpay-version.js?v=v12081257"></script>
+  <script src="js/sentry-init.js?v=v12140605"></script>
+  <script src="dmpay-version.js?v=v12140605"></script>
   <script>
     // Link de "Esqueci a senha" que caiu aqui (ex.: URL de retorno não liberada no Supabase): manda para a tela de nova senha
     (function(){var h=location.hash,q=location.search;if(/type=recovery/.test(h)||/[?&](token_hash|code)=/.test(q)&&/type=recovery/.test(q+h)){location.replace('nova-senha.html'+q+h);}})();
@@ -43,9 +43,7 @@
     .card h1{margin:0 0 6px;font-size:22px;font-weight:600;letter-spacing:-.02em}
     .card .sub{margin:0 0 24px;color:var(--text-muted);font-size:13.5px}
 
-    .tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:3px;margin-bottom:22px}
-    .tab{flex:1;padding:8px;background:transparent;border:none;border-radius:6px;color:var(--text-muted);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:.15s}
-    .tab.active{background:var(--bg-card);color:var(--text);box-shadow:var(--shadow)}
+    .account-switch{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
     .field{margin-bottom:14px}
     .field label{display:block;font-size:12.5px;font-weight:500;color:var(--text-muted);margin-bottom:6px}
@@ -61,9 +59,6 @@
     .alert svg{width:14px;height:14px;flex-shrink:0;margin-top:1px}
     .alert.hidden{display:none}
 
-    .foot{font-size:12px;color:var(--text-soft);text-align:center;margin-top:18px}
-    .foot a{color:var(--accent);text-decoration:none;font-weight:500;cursor:pointer}
-    .foot a:hover{text-decoration:underline}
 
     .panel{display:none}
     .panel.active{display:block}
@@ -80,11 +75,6 @@
     </div>
 
     <div class="card">
-      <div class="tabs">
-        <button class="tab active" data-tab="login">Entrar</button>
-        <button class="tab" data-tab="signup">Criar conta</button>
-      </div>
-
       <div id="alert" class="alert hidden">
         <i data-lucide="alert-circle"></i>
         <span id="alert-msg">Erro</span>
@@ -93,16 +83,17 @@
       <!-- LOGIN -->
       <div class="panel active" id="panel-login">
         <h1>Entrar no DM Pay</h1>
-        <p class="sub">Acesse com seu e-mail e senha.</p>
+        <p class="sub" id="loginPrompt">Acesse com seu e-mail e senha.</p>
 
         <form id="form-login">
           <div class="field">
-            <label>E-mail</label>
-            <input type="email" name="email" required autocomplete="email" placeholder="seu@empresa.com.br">
+            <label for="loginEmail">E-mail</label>
+            <input type="email" id="loginEmail" name="email" required autocomplete="email" placeholder="seu@empresa.com.br">
+            <button type="button" class="account-switch" id="switchAccount" hidden>Não é você? Trocar conta</button>
           </div>
           <div class="field">
-            <label>Senha</label>
-            <input type="password" name="password" required autocomplete="current-password" minlength="6">
+            <label for="loginPassword">Senha</label>
+            <input type="password" id="loginPassword" name="password" required autocomplete="current-password" minlength="6">
           </div>
           <div id="hcaptcha-login"></div>
           <button class="btn" type="submit">
@@ -113,45 +104,6 @@
           </div>
         </form>
 
-        <div class="foot">
-          Não tem conta? <a onclick="switchTab('signup')">Criar conta grátis</a>
-        </div>
-      </div>
-
-      <!-- SIGNUP -->
-      <div class="panel" id="panel-signup">
-        <h1>Criar conta DM Pay</h1>
-        <p class="sub">14 dias grátis. Sem cartão de crédito.</p>
-
-        <form id="form-signup">
-          <div class="field">
-            <label>Seu nome</label>
-            <input type="text" name="name" required placeholder="Mikael Silva" autocomplete="name">
-          </div>
-          <div class="field">
-            <label>Empresa</label>
-            <input type="text" name="company" required placeholder="Mercadinho Liberato" autocomplete="organization">
-          </div>
-          <div class="field">
-            <label>E-mail</label>
-            <input type="email" name="email" required placeholder="seu@empresa.com.br" autocomplete="email">
-          </div>
-          <div class="field">
-            <label>Senha (mín. 8 caracteres)</label>
-            <input type="password" name="password" required minlength="8" autocomplete="new-password">
-          </div>
-          <div class="h-captcha" id="hcaptcha-dmpay"
-            data-sitekey="399a1136-6f52-4454-a4a0-d4de42eef8e0"
-            style="margin-bottom:16px">
-          </div>
-          <button class="btn" type="submit">
-            <i data-lucide="user-plus"></i> Criar minha conta
-          </button>
-        </form>
-
-        <div class="foot">
-          Já tem conta? <a onclick="switchTab('login')">Entrar</a>
-        </div>
       </div>
 
       <!-- MFA CHALLENGE -->
@@ -200,25 +152,43 @@
       showAlert('Link de reset enviado pra ' + email + '. Confira o e-mail.', 'success');
     }
 
-    function switchTab(name) {
-      document.querySelectorAll('.tab').forEach(function(t) {
-        t.classList.toggle('active', t.dataset.tab === name);
-      });
-      document.querySelectorAll('.panel').forEach(function(p) {
-        p.classList.toggle('active', p.id === 'panel-' + name);
-      });
-      document.getElementById('alert').classList.add('hidden');
+    const mobileParams = new URLSearchParams(location.search);
+    const mobileReason = DMPAY.mobileLockReason() || mobileParams.get('mobile');
+    const pedeLoginMobile = mobileReason === 'idle' || mobileReason === 'exit';
+    if (pedeLoginMobile || mobileParams.get('redirect') === 'mobile.html') {
+      sessionStorage.setItem('dmpay-redirect', '/mobile.html');
     }
-    document.querySelectorAll('.tab').forEach(function(t) {
-      t.addEventListener('click', function() { switchTab(t.dataset.tab); });
-    });
+    if (mobileReason === 'idle') {
+      document.getElementById('loginPrompt').textContent = 'Passaram 15 minutos sem uso. Entre de novo para consultar os valores.';
+      const email = document.getElementById('loginEmail');
+      const password = document.getElementById('loginPassword');
+      const switchAccount = document.getElementById('switchAccount');
+      const remembered = DMPAY.mobileEmail();
+      if (remembered) {
+        email.value = remembered;
+        email.readOnly = true;
+        switchAccount.hidden = false;
+        password.focus({ preventScroll:true });
+      }
+      switchAccount.addEventListener('click', function () {
+        DMPAY.forgetMobileEmail();
+        email.readOnly = false;
+        email.value = '';
+        password.value = '';
+        switchAccount.hidden = true;
+        email.focus();
+      });
+    }
 
-    // Se ja ta logado, vai direto pro dashboard
+    // O login exigido pelo bloqueio mobile depende de uma nova confirmação.
     DMPAY.ready().then(async function() {
+      if (pedeLoginMobile) return;
       const s = await DMPAY.session();
       if (s.user && s.profile) {
         const _isPa = s.company && s.company.id === window.DMPAY_CONFIG.PLATFORM_COMPANY_ID;
-        location.replace(_isPa ? 'admin.html' : s.company && s.company.cnpj ? 'dashboard.html' : 'wizard.html');
+        const retornoMobile = sessionStorage.getItem('dmpay-redirect') === '/mobile.html';
+        location.replace(_isPa ? 'admin.html' : s.company && s.company.cnpj
+          ? (retornoMobile ? DMPAY.postLoginRedirect() : 'dashboard.html') : 'wizard.html');
       }
     });
 
@@ -237,6 +207,9 @@
 
       async function finalizar(){
         const s = await DMPAY.session(true);
+        if (!s.user) throw new Error('Entre de novo para confirmar sua sessão.');
+        if (pedeLoginMobile && !s.profile) throw new Error('Não foi possível confirmar sua conta. Tente de novo.');
+        DMPAY.completeMobileLogin();
         const _isPa2 = s.company && s.company.id === window.DMPAY_CONFIG.PLATFORM_COMPANY_ID;
         location.replace(_isPa2 ? 'admin.html' : s.company && s.company.cnpj ? DMPAY.postLoginRedirect() : 'wizard.html');
       }
@@ -254,7 +227,6 @@
         _setSubtitulo(modo, email);
         document.getElementById('panel-login').classList.remove('active');
         document.getElementById('panel-login').style.display = 'none';
-        document.querySelectorAll('.tabs')[0] && (document.querySelectorAll('.tabs')[0].style.display = 'none');
         document.getElementById('panel-mfa').style.display = 'block';
         document.getElementById('panel-mfa').classList.add('active');
         setTimeout(function(){ document.getElementById('mfa-code').focus(); }, 50);
@@ -267,7 +239,6 @@
         document.getElementById('panel-mfa').classList.remove('active');
         document.getElementById('panel-login').style.display = '';
         document.getElementById('panel-login').classList.add('active');
-        document.querySelectorAll('.tabs')[0] && (document.querySelectorAll('.tabs')[0].style.display = '');
         const btnLogin = document.querySelector('#form-login button[type=submit]');
         if (btnLogin) btnLogin.disabled = false;
       }
@@ -296,7 +267,7 @@
 
         if (metodo === 'email'){
           // Mata sessão (aal1 não é suficiente) e manda OTP por e-mail
-          try { await sb.auth.signOut(); } catch(_) {}
+          try { await sb.auth.signOut(pedeLoginMobile ? { scope:'local' } : undefined); } catch(_) {}
           await DMPAY_MFA.sendEmailOtp(email);
           DMPAY_LOGIN.mostrarMfa('email', email);
           return;
@@ -347,31 +318,6 @@
         btn.disabled = false;
         document.getElementById('mfa-code').value = '';
         document.getElementById('mfa-code').focus();
-      }
-    });
-
-    document.getElementById('form-signup').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      const captchaToken = hcaptcha.getResponse();
-      if (!captchaToken) { showAlert('Confirme que você não é um robô.'); return; }
-      const btn = e.target.querySelector('button');
-      btn.disabled = true;
-      try {
-        const fd = new FormData(e.target);
-        await DMPAY.signUp(fd.get('email'), fd.get('password'), fd.get('name'), fd.get('company'), captchaToken);
-        // signUp dispara trigger handle_new_user que cria company + profile
-        // Faz signIn imediatamente (Supabase pode exigir confirm email — se exigir, mostra mensagem)
-        try {
-          await DMPAY.signIn(fd.get('email'), fd.get('password'));
-          location.replace('wizard.html');
-        } catch (loginErr) {
-          showAlert('Conta criada! Verifique o e-mail pra confirmar antes de entrar.');
-          btn.disabled = false;
-        }
-      } catch (err) {
-        showAlert(err.message);
-        btn.disabled = false;
-        hcaptcha.reset();
       }
     });
 

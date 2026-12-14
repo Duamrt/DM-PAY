@@ -2,6 +2,7 @@
 // Persiste em tabela whatsapp_settings + liga botões "Alterar horário", "+ Destinatário", dias, toggles
 (function() {
   let SETTINGS = null;
+  let saving = Promise.resolve();
   const DIAS = ['dom','seg','ter','qua','qui','sex','sab'];
   const DIAS_PT = { dom:'Dom', seg:'Seg', ter:'Ter', qua:'Qua', qui:'Qui', sex:'Sex', sab:'Sáb' };
   const FLAG_BY_TEXT = {
@@ -31,18 +32,61 @@
     } else SETTINGS = data;
   }
 
-  async function save(patch) {
+  function save(patch) {
     const COMPANY_ID = window.DMPAY_COMPANY.id;
-    Object.assign(SETTINGS, patch);
-    const { error } = await sb.from('whatsapp_settings').upsert({
-      company_id: COMPANY_ID,
-      schedule_time: SETTINGS.schedule_time,
-      schedule_days: SETTINGS.schedule_days,
-      content_flags: SETTINGS.content_flags,
-      recipients: SETTINGS.recipients,
-      updated_at: new Date().toISOString()
+    const job = saving.then(async () => {
+      const next = { ...SETTINGS, ...(typeof patch === 'function' ? patch(SETTINGS) : patch) };
+      const { error } = await sb.from('whatsapp_settings').upsert({
+        company_id: COMPANY_ID,
+        schedule_time: next.schedule_time,
+        schedule_days: next.schedule_days,
+        content_flags: next.content_flags,
+        recipients: next.recipients,
+        updated_at: new Date().toISOString()
+      });
+      if (error) throw new Error(error.message);
+      SETTINGS = next;
     });
-    if (error) throw new Error(error.message);
+    saving = job.catch(() => {});
+    return job;
+  }
+
+  function bindMobilePayablesContact() {
+    const value = document.getElementById('mobilePayablesContact');
+    const button = document.getElementById('editMobilePayablesContact');
+    if (!value || !button) return;
+    function render() {
+      const phone = SETTINGS.content_flags?.mobile_payables_phone;
+      value.textContent = phone ? '+' + phone : 'Nenhum contato definido';
+      button.textContent = phone ? 'Alterar contato' : 'Definir contato';
+    }
+    render();
+    if (window.DMPAY_PROFILE?.role === 'viewer') return;
+    button.hidden = false;
+    button.onclick = async () => {
+      const current = SETTINGS.content_flags?.mobile_payables_phone;
+      const result = await window.DMPAY_UI.open({
+        title:'Contato para boletos vencidos',
+        desc:'Informe o WhatsApp desta loja com DDD. Deixe em branco para remover o contato.',
+        fields:[{ key:'phone', label:'WhatsApp com DDD', type:'tel', value:current ? '+' + current : '' }],
+        submitLabel:'Salvar',
+        onSubmit: async ({ phone }) => {
+          const input = String(phone ?? '').trim();
+          const digits = input.replace(/\D/g, '');
+          const normalized = digits.length === 10 || digits.length === 11 ? '55' + digits : digits;
+          if (input && !/^55[1-9]\d{9,10}$/.test(normalized)) {
+            throw new Error('Informe um WhatsApp brasileiro válido com DDD.');
+          }
+          await save(settings => {
+            const content_flags = { ...settings.content_flags };
+            if (input) content_flags.mobile_payables_phone = normalized;
+            else delete content_flags.mobile_payables_phone;
+            return { content_flags };
+          });
+        }
+      });
+      if (result !== null) render();
+    };
   }
 
   function renderHorario() {
@@ -131,7 +175,7 @@
         cb.checked = next;
         t.classList.toggle('on', next);
         try {
-          await save({ content_flags: { ...SETTINGS.content_flags, [flag]: next } });
+          await save(settings => ({ content_flags: { ...settings.content_flags, [flag]: next } }));
           flash(t);
           if (window.refreshWAPreview) window.refreshWAPreview();  // atualiza preview
         }
@@ -360,6 +404,7 @@
     renderDias();
     renderDestinatarios();
     renderToggles();
+    bindMobilePayablesContact();
     bindBotoes();
   }
 
