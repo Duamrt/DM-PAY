@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="dmpay-version.js?v=v12141216" defer></script>
+<script src="dmpay-version.js?v=v12141741" defer></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const bundle = document.createElement('script');
@@ -23,7 +23,7 @@
     bundle.crossOrigin = 'anonymous';
     bundle.onload = () => {
       const config = document.createElement('script');
-      config.src = 'js/sentry-init.js?v=v12141216';
+      config.src = 'js/sentry-init.js?v=v12141741';
       document.head.appendChild(config);
     };
     document.head.appendChild(bundle);
@@ -93,11 +93,135 @@ div[style*="monospace"]{display:none!important}
 @media(max-width:355px){.hdr-date{display:none}}
 
 /* A superfície separada evita mostrar dados na troca de aplicativo ou durante o retorno. */
-#mobilePrivacy{display:none;position:fixed;inset:0;z-index:10010;background:var(--bg-base);place-content:center;text-align:center;padding:24px}
-#mobilePrivacy .brand-mark{margin:0 auto 16px;width:48px;height:48px;font-size:15px;border-radius:12px}
-#mobilePrivacy h1{font-size:19px;font-weight:650}
-#mobilePrivacy p{font-size:13px;line-height:1.45;color:var(--text-secondary);margin-top:8px;max-width:260px}
-#mobilePrivacyAction{min-height:44px;margin:16px auto 0;padding:0 16px;border:1px solid var(--border-strong);border-radius:10px;background:var(--bg-surface);color:var(--accent-2);font-size:13px;font-weight:600}
+#mobilePrivacy {
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:10010;
+  overflow:auto;
+  text-align:center;
+  color:#FFF;
+  background:var(--navy);
+}
+.privacy-stage {
+  isolation:isolate;
+  position:relative;
+  overflow:hidden;
+  width:100%;
+  min-height:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+}
+.privacy-stage::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  background:radial-gradient(ellipse 64% 62% at 50% 38%,#142B4B 0%,transparent 78%);
+}
+.privacy-art {
+  position:relative;
+  width:clamp(86px,24vw,106px);
+  aspect-ratio:1;
+  margin:0 0 clamp(32px,5vh,42px);
+  flex:none;
+}
+.privacy-flow {
+  position:absolute;
+  z-index:-1;
+  width:clamp(540px,118vw,1480px);
+  height:clamp(166px,20vw,285px);
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  overflow:visible;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);
+}
+.privacy-flow use {vector-effect:non-scaling-stroke}
+.privacy-trace {animation:privacy-stream 5.6s linear infinite}
+.privacy-nodes path {
+  opacity:0;
+  animation:privacy-pulse 5.6s ease-out 1s infinite;
+}
+.privacy-nodes path:nth-child(2) {animation-delay:2.14s}
+.privacy-nodes path:nth-child(3) {animation-delay:2.66s}
+.privacy-seal {
+  position:relative;
+  overflow:hidden;
+  width:100%;
+  border-radius:22%;
+  box-shadow:0 0 0 1px #A2D0FF30,0 14px 38px #030E2640,0 0 52px #3389FF48;
+  animation:privacy-arrive .5s cubic-bezier(.22,.85,.25,1) both;
+}
+.privacy-seal img {display:block;width:100%;height:auto}
+.privacy-seal::after {
+  content:"";
+  position:absolute;
+  inset:-25% 0;
+  background:linear-gradient(90deg,transparent 20%,#FFF5 50%,transparent 80%);
+  transform:translateX(-130%) skewX(-17deg);
+  animation:privacy-shine 5.6s ease-in-out infinite;
+}
+#mobilePrivacyTitle {
+  font-size:clamp(26px,7.1vw,34px);
+  font-weight:700;
+  letter-spacing:-.035em;
+  line-height:1.2;
+}
+#mobilePrivacyDetail {
+  font-size:15px;
+  line-height:1.5;
+  color:var(--navy-muted);
+  margin:10px 0 0;
+  max-width:280px;
+}
+#mobilePrivacyDetail:empty {display:none}
+#mobilePrivacyAction:not([hidden]) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  margin:26px 0 0;
+  padding:0 24px;
+  min-height:54px;
+  width:min(238px,100%);
+  font-size:16px;
+  font-weight:600;
+  letter-spacing:-.015em;
+  color:#FFF;
+  border-radius:15px;
+  background:var(--accent);
+  box-shadow:0 8px 24px #163FBA42,inset 0 1px 0 #FFFFFF2E;
+  transition:background .15s ease,transform .15s ease;
+}
+#mobilePrivacyAction .line-icon {width:21px;height:21px}
+#mobilePrivacyAction:focus-visible {outline:3px solid #ABCFFF;outline-offset:4px}
+#mobilePrivacyAction:active {background:#2048CE;transform:scale(.98)}
+@keyframes privacy-arrive {
+  from {opacity:.65;transform:scale(.9)}
+  to {opacity:1;transform:none}
+}
+@keyframes privacy-stream {
+  0% {stroke-dashoffset:116}
+  68%,100% {stroke-dashoffset:-1000}
+}
+@keyframes privacy-pulse {
+  0% {opacity:0;stroke-width:8}
+  3% {opacity:1;stroke-width:9}
+  13%,100% {opacity:0;stroke-width:22}
+}
+@keyframes privacy-shine {
+  0%,24% {transform:translateX(-130%) skewX(-17deg)}
+  44%,100% {transform:translateX(130%) skewX(-17deg)}
+}
+@media (max-height:380px) {
+  .privacy-art {width:66px;margin-bottom:20px}
+  #mobilePrivacyAction:not([hidden]) {margin-top:18px;min-height:46px}
+}
 body[data-mobile-privacy] > :not(#mobilePrivacy){visibility:hidden!important}
 body[data-mobile-privacy] #mobilePrivacy{display:grid}
 .exit-dialog{margin:auto;width:min(calc(100% - 36px),340px);padding:18px;border:1px solid var(--border-strong);border-radius:16px;background:var(--bg-surface);color:var(--text-primary)}
@@ -347,9 +471,6 @@ body[data-mobile-view="viewResumo"] .app-header,body[data-mobile-view="viewPagar
 body[data-mobile-view="viewPagar"] .pay-page-title{display:flex}
 body[data-mobile-view="viewPagar"] .app-header .brand-row,body[data-mobile-view="viewPagar"] .hdr-date{display:none}
 @media(max-width:375px){.hdr-date{display:none}}
-#mobilePrivacy{background:var(--navy);color:#FFF}
-#mobilePrivacy p{color:var(--navy-muted)}
-#mobilePrivacyAction{background:var(--navy-card);border-color:var(--navy-border);color:#E6ECF7}
 .exit-dialog-actions button[value="sair"]{background:var(--accent);border-color:var(--accent);color:#FFF}
 .nav-wrap{background:#FFF;padding:6px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
 .bottom-nav{border:0;border-radius:0;box-shadow:none;padding:0}
@@ -438,10 +559,51 @@ button.pay-metric{padding-right:27px}
 <body data-mobile-privacy="espera" data-mobile-view="viewResumo">
 
 <section id="mobilePrivacy" aria-live="polite">
-  <img class="brand-mark" src="icon.svg" width="34" height="34" alt="">
-  <h1 id="mobilePrivacyTitle">Abrindo o DM Pay</h1>
-  <p id="mobilePrivacyDetail">Conferindo sua sessão…</p>
-  <button id="mobilePrivacyAction" type="button" hidden>Mostrar valores</button>
+  <div class="privacy-stage">
+    <div class="privacy-art" aria-hidden="true">
+      <svg class="privacy-flow" viewBox="0 0 1000 280" preserveAspectRatio="none" fill="none" focusable="false">
+        <defs>
+          <linearGradient id="privacyBlue">
+            <stop stop-color="#3986FF" stop-opacity="0"/>
+            <stop offset=".2" stop-color="#3B82F6" stop-opacity=".65"/>
+            <stop offset=".48" stop-color="#79BCFF"/>
+            <stop offset=".78" stop-color="#60A5FA" stop-opacity=".86"/>
+            <stop offset="1" stop-color="#3B82F6" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="privacyTint" x2="0" y2="1">
+            <stop stop-color="#3484FF" stop-opacity=".17"/>
+            <stop offset="1" stop-color="#3484FF" stop-opacity="0"/>
+          </linearGradient>
+          <path id="privacyLine" pathLength="1000" d="M0 213 C82 213 118 218 190 181 S265 132 331 158 S405 134 499 134 S585 82 660 99 S749 108 807 65 S916 33 1000 33"/>
+        </defs>
+        <path fill="url(#privacyTint)" d="M0 213 C82 213 118 218 190 181 S265 132 331 158 S405 134 499 134 S585 82 660 99 S749 108 807 65 S916 33 1000 33 V258 H0Z"/>
+        <use href="#privacyLine" stroke="url(#privacyBlue)" stroke-width="2.2"/>
+        <g stroke-dasharray="116 1100" stroke-dashoffset="116" stroke-linecap="round" class="privacy-trace">
+          <use href="#privacyLine" stroke="#59A9FF" stroke-opacity=".14" stroke-width="9"/>
+          <use href="#privacyLine" stroke="#A3D5FF" stroke-width="2.4"/>
+        </g>
+        <g stroke="#7EBCFF" stroke-width="8" stroke-linecap="round">
+          <path d="M331 158h.01 M660 99h.01 M807 65h.01" vector-effect="non-scaling-stroke"/>
+          <path d="M331 158h.01 M660 99h.01 M807 65h.01" stroke-width="16" stroke-opacity=".15" vector-effect="non-scaling-stroke"/>
+          <g stroke="#E3F3FF" class="privacy-nodes">
+            <path d="M331 158h.01" vector-effect="non-scaling-stroke"/>
+            <path d="M660 99h.01" vector-effect="non-scaling-stroke"/>
+            <path d="M807 65h.01" vector-effect="non-scaling-stroke"/>
+          </g>
+        </g>
+      </svg>
+      <div class="privacy-seal"><img src="icon.svg" width="96" height="96" alt=""></div>
+    </div>
+    <h1 id="mobilePrivacyTitle">Abrindo o DM Pay</h1>
+    <p id="mobilePrivacyDetail">Conferindo sua sessão…</p>
+    <button id="mobilePrivacyAction" type="button" hidden>
+      <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+      Mostrar valores
+    </button>
+  </div>
 </section>
 
 <small data-dmpay-build hidden></small>
@@ -669,9 +831,9 @@ button.pay-metric{padding-right:27px}
   </nav>
 </div>
 
-<script src="js/supabase.js?v=v12141216"></script>
-<script src="js/auth.js?v=v12141216"></script>
-<script src="js/auth-guard.js?v=v12141216"></script>
+<script src="js/supabase.js?v=v12141741"></script>
+<script src="js/auth.js?v=v12141741"></script>
+<script src="js/auth-guard.js?v=v12141741"></script>
 <script>
 const fmt = v => v == null ? '—' : 'R$\u00a0' + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtData = iso => { if(!iso) return '—'; const [y,m,d] = iso.substring(0,10).split('-'); return `${d}/${m}/${y}`; };
@@ -942,9 +1104,9 @@ function ocultarMobile(estado) {
   if (estado === 'privado' && !confirmado) estado = 'espera';
   document.body.dataset.mobilePrivacy = estado;
   el('mobilePrivacyTitle').textContent = estado === 'idle' ? 'Sessão pausada'
-    : estado === 'exit' ? 'Saindo da conta' : estado === 'espera' ? 'Abrindo o DM Pay' : 'Valores ocultos';
+    : estado === 'exit' ? 'Saindo da conta' : estado === 'espera' ? 'Abrindo o DM Pay' : 'Modo privado';
   el('mobilePrivacyDetail').textContent = estado === 'idle' ? 'Entre de novo para consultar os valores.'
-    : estado === 'espera' ? 'Conferindo sua sessão…' : 'DM Pay';
+    : estado === 'espera' ? 'Conferindo sua sessão…' : '';
   el('mobilePrivacyAction').hidden = estado !== 'privado' || document.hidden || paginaSaindo;
 }
 

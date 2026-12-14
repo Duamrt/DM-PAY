@@ -1,5 +1,5 @@
 // DM Pay · versão, build e verificação de atualizações.
-window.DMPAY_VERSION = 'v12141216';
+window.DMPAY_VERSION = 'v12141741';
 (function () {
   const current = window.DMPAY_VERSION;
   const short = current.slice(0, 5);
