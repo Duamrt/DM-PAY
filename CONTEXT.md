@@ -89,6 +89,7 @@ Card vermelho "Fluxo de Caixa Torto" na home mobile (`mobile.html`).
 - O relógio de inatividade é preservado ao recarregar e ao fechar e reabrir o app. Enquanto o login está pendente, a sessão antiga não abre a tela financeira. Em falha de rede ao sair, o app apaga a sessão local e mantém o bloqueio.
 - A simulação local cobriu ocultação, retorno, recarga, sessão antiga, novo login com segundo fator e saída com erro ou demora de rede. Validação em celular físico e com conta separada em homologação pendente.
 - Ao pedir login por inatividade, o navegador preenche apenas o e-mail da conta lembrada. **Trocar conta** apaga essa lembrança. **Sair** pede confirmação e também apaga o e-mail lembrado. A tela de entrada não oferece cadastro público.
+- Em 14/12, o app instalado foi relatado preso em **Valores ocultos**. A versão publicada foi reproduzida localmente em dois cenários: voltar à tela sem receber um novo foco e iniciar com um arquivo de sessão antigo guardado. O retorno agora usa a visibilidade da tela, **Mostrar valores** revalida a sessão antes de revelar os números, e os arquivos de sessão carregam a mesma versão da página. Mantido o novo login após 15 minutos.
 
 ### MOBILE · Etapa 3 (sem conexão e carregamento)
 

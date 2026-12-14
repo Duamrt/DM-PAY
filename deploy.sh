@@ -72,6 +72,9 @@ find . -name "*.html" -not -path "./.git/*" -exec sed -i "s|dmpay-version\.js[^\
 # Cache-bust também o sentry-init.js (mesma versão)
 find . -name "*.html" -not -path "./.git/*" -exec sed -i "s|js/sentry-init\.js[^\"']*|js/sentry-init.js?v=${VERSION}|g" {} \;
 
+# Evita que uma instalação antiga misture as telas novas com scripts de sessão antigos.
+sed -i -E "s~(src=\"js/(supabase|auth|auth-guard)\.js)(\?v=[^\"]*)?\"~\1?v=${VERSION}\"~g" mobile.html login.html
+
 git add -A
 
 # Pre-deploy check — varre diff staged contra secrets/SQL destrutivo/RLS aberta
