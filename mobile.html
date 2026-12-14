@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="DM Pay">
-<meta name="theme-color" content="#111316">
+<meta name="theme-color" content="#0E1726">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="dmpay-version.js?v=v12141216" defer></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
@@ -34,24 +34,24 @@
 setTimeout(()=>{if(document.documentElement.style.visibility==='hidden')location.replace('login.html?redirect=mobile.html');},5000);
 </script>
 <style>
-:root[data-theme="dark"] {
-  --bg-base:#0A0B0E; --bg-surface:#13151A; --bg-elevated:#1A1D24; --bg-hover:#1F232B;
-  --border:rgba(255,255,255,.06); --border-strong:rgba(255,255,255,.10);
-  --text-primary:#F2F4F7; --text-secondary:#B1B8C2; --text-muted:#6B7280;
-  --accent:#3B82F6; --accent-2:#60A5FA; --accent-soft:rgba(59,130,246,.10); --accent-glow:rgba(59,130,246,.18);
-  --success:#34D399; --success-soft:rgba(52,211,153,.10);
-  --warning:#FBBF24; --warning-soft:rgba(251,191,36,.10);
-  --danger:#F87171; --danger-soft:rgba(248,113,113,.10);
-  --shadow-md:0 8px 24px rgba(0,0,0,.4);
+:root {
+  --bg-base:#F4F6FA; --bg-surface:#FFF; --bg-elevated:#EEF1F6; --bg-hover:#E9EEF6;
+  --border:#E6EAF1; --border-strong:#D5DCE8;
+  --text-primary:#0E1726; --text-secondary:#5B677D; --text-muted:#5B677D;
+  --accent:#2F5BEA; --accent-2:#2F5BEA; --accent-soft:#EEF2FF; --accent-glow:rgba(47,91,234,.16);
+  --success:var(--text-primary); --success-soft:var(--bg-elevated);
+  --warning:#B45309; --warning-soft:#FEF3E7; --danger:#C2272D; --danger-soft:#FDEBEC;
+  --shadow-md:0 1px 2px rgba(14,23,38,.05),0 6px 18px rgba(14,23,38,.05);
+  --navy:#0E1726; --navy-card:#152037; --navy-border:#23304A; --navy-muted:#A5B1C6;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;height:-webkit-fill-available}
 html{font-size:15px}
 body{
-  font-family:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   background:var(--bg-base);color:var(--text-primary);
   -webkit-font-smoothing:antialiased;
-  font-feature-settings:"ss01","cv11";
+  font-variant-numeric:tabular-nums;
   display:flex;flex-direction:column;overflow:hidden;
 }
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;-webkit-tap-highlight-color:transparent}
@@ -88,7 +88,6 @@ div[style*="monospace"]{display:none!important}
 .refresh-btn{min-height:44px;padding:0 8px;color:var(--accent-2);font-size:12px;font-weight:600}
 .refresh-btn:disabled{opacity:.6;cursor:wait}
 .exit-btn{min-width:44px;min-height:44px;border:1px solid var(--border-strong);border-radius:10px;font-size:12px;font-weight:600}
-.build-label{color:var(--text-secondary);font-size:9px;white-space:nowrap}
 .brand-row,.brand-info{min-width:0}
 .brand-tag{overflow-wrap:anywhere}
 @media(max-width:355px){.hdr-date{display:none}}
@@ -146,7 +145,6 @@ body[data-mobile-privacy] #mobilePrivacy{display:grid}
 .kpi-label{font-size:11px;font-weight:500;color:var(--text-muted);margin-bottom:6px;letter-spacing:.01em}
 .kpi-value{font-size:22px;font-weight:600;letter-spacing:-0.025em;line-height:1.1}
 .kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px;font-weight:500}
-.c-success{color:var(--success)}
 .c-danger{color:var(--danger)}
 .c-warning{color:var(--warning)}
 .c-accent{color:var(--accent-2)}
@@ -231,9 +229,6 @@ body[data-mobile-privacy] #mobilePrivacy{display:grid}
 .pay-metric + .pay-metric{padding-left:10px;border-left:1px solid var(--border-strong)}
 .pay-metric .sum-val{font-size:clamp(15px,4.7vw,19px);overflow-wrap:anywhere}
 .pay-label{color:var(--text-secondary);font-size:12px;font-weight:600;margin-bottom:5px}
-.pay-total{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-strong)}
-.pay-total .num{font-size:17px;font-weight:600;overflow-wrap:anywhere}
-.pay-link{color:var(--accent-2);font-size:13px;font-weight:600;min-height:44px;padding:0 2px;white-space:nowrap}
 .sync-note{font-size:11px;line-height:1.4;color:var(--text-secondary);margin-top:6px}
 .sync-note:empty{display:none}
 .sync-note[data-state="erro"]{display:block;line-height:1}
@@ -334,30 +329,136 @@ body[data-mobile-privacy] #mobilePrivacy{display:grid}
 .search-wrap input:focus{border-color:var(--accent)}
 .search-wrap svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);
   width:16px;height:16px;stroke:var(--text-muted);fill:none;stroke-width:2;pointer-events:none}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.line-icon{width:18px;height:18px;flex:none;vertical-align:middle}
+.app-header{background:var(--navy);color:#FFF;padding:calc(14px + env(safe-area-inset-top)) 20px 12px;border:0;border-radius:0 0 22px 22px}
+body[data-mobile-view="viewResumo"] .app-header,body[data-mobile-view="viewPagar"] .app-header{border-radius:0}
+.brand-row{flex:1;overflow:hidden}
+.brand-mark{width:34px;height:34px;flex:none;border-radius:8px;background:none;box-shadow:none}
+.brand-name span{color:inherit;font-weight:inherit}
+.brand-tag{display:block;font-size:12px;color:var(--navy-muted);font-weight:500;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-tag::before{content:none}
+.hdr-date{color:var(--navy-muted)}
+.hdr-date{margin-right:4px}
+.header-actions{gap:7px;margin-left:10px}
+.refresh-btn,.exit-btn,.header-back{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--navy-border);border-radius:12px;background:var(--navy-card);color:#E6ECF7}
+.pay-page-title{display:none;align-items:center;min-width:0;gap:10px}
+.pay-page-title h1{font-size:17px;line-height:1.25;letter-spacing:-.015em}
+body[data-mobile-view="viewPagar"] .pay-page-title{display:flex}
+body[data-mobile-view="viewPagar"] .app-header .brand-row,body[data-mobile-view="viewPagar"] .hdr-date{display:none}
+@media(max-width:375px){.hdr-date{display:none}}
+#mobilePrivacy{background:var(--navy);color:#FFF}
+#mobilePrivacy p{color:var(--navy-muted)}
+#mobilePrivacyAction{background:var(--navy-card);border-color:var(--navy-border);color:#E6ECF7}
+.exit-dialog-actions button[value="sair"]{background:var(--accent);border-color:var(--accent);color:#FFF}
+.nav-wrap{background:#FFF;padding:6px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+.bottom-nav{border:0;border-radius:0;box-shadow:none;padding:0}
+.nav-btn{min-height:52px;padding:5px 2px;gap:4px;transition:color .16s ease}
+.nav-btn svg{width:22px;height:22px;stroke-width:1.9}
+.nav-btn.active{color:var(--accent);background:none;font-weight:700}
+.view{padding:16px;animation:fadeIn .2s ease-out}
+#viewResumo,#viewPagar{padding:0}
+.pay-overview,.pay-filter-hero{margin:0;padding:6px 20px 18px;background:var(--navy);border:0;border-radius:0 0 28px 28px;color:#FFF}
+.home-hero{margin:1px 0 14px}
+.pay-label,.hero-caption{color:var(--navy-muted);font-size:13px;font-weight:500;line-height:1.4}
+.home-hero .pay-label{color:#FDC48A}
+.hero-amount,.pay-filter-value{font-size:clamp(30px,10.3vw,40px);font-weight:800;line-height:1.08;letter-spacing:-.035em;overflow-wrap:anywhere}
+.hero-amount{position:relative}
+#homePayCountUp{position:absolute;inset:0}
+.hero-amount.counting #homePayToday{opacity:0}
+.hero-caption{margin-top:5px}
+.pay-metric,.pay-metric + .pay-metric{position:relative;text-align:left;min-width:0;padding:10px 12px;color:#FFF;border:1px solid var(--navy-border);background:var(--navy-card);border-radius:16px}
+.pay-metric .sum-val{display:block;font-size:clamp(14px,4.4vw,17px);font-weight:700;line-height:1.2}
+.pay-metric .pay-label{display:block;font-size:12px;margin:0 0 4px}
+.pay-metric .overdue-label{color:#FCA5A5}
+.overdue-label::before{content:"";display:inline-block;width:6px;height:6px;margin:0 5px 2px 0;border-radius:50%;background:#F87171}
+button.pay-metric{padding-right:27px}
+.pay-metric .line-icon{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:15px;color:#CBD5E7}
+.pay-overview .sync-note,.pay-filter-hero .sync-note{color:var(--navy-muted);margin-top:8px}
+.home-cards{padding:14px 16px 12px}
+.caixa-torto-card{display:flex;align-items:flex-start;gap:12px;background:#FFF;border:0;border-radius:18px;box-shadow:var(--shadow-md);padding:13px 14px 6px;margin-bottom:12px}
+.caixa-torto-card[hidden]{display:none}
+.notice-icon{width:36px;height:36px;flex:none;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.notice-body{min-width:0}
+.ct-label{color:var(--text-primary);font-weight:700;line-height:1.25}
+.ct-detail:empty{display:none}
+.ct-action{color:var(--accent);text-decoration:none;margin-top:0}
+.kpi-grid{gap:10px;margin-bottom:12px}
+.kpi-card,.sum-box,.list-card,.pdv-card,.upcoming-card,.empty{border:0;box-shadow:var(--shadow-md)}
+.kpi-card{min-width:0;padding:11px 13px}
+.kpi-label{font-size:12px;margin-bottom:5px}
+.kpi-label .line-icon,.yoy-proj-label .line-icon{width:14px;height:14px}
+.kpi-value{font-size:clamp(15px,4.65vw,19px);font-weight:700;overflow-wrap:anywhere}
+.kpi-sub{font-size:12px;overflow-wrap:anywhere}
+.kpi-value.c-accent{color:var(--text-primary)}
+.upcoming-card{grid-column:1/-1;background:#FFF;border-radius:18px;padding:1px 14px 5px}
+.upcoming-header,.upcoming-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.upcoming-header h2{font-size:14px;font-weight:700}
+.upcoming-header button{min-height:44px;color:var(--accent);font-size:13px;font-weight:650}
+.upcoming-row{padding:8px 0;border-top:1px solid var(--border);font-size:13px;font-weight:650}
+.upcoming-name{display:block;min-width:0;overflow-wrap:anywhere}
+.upcoming-row .num{flex:none;white-space:nowrap}
+.upcoming-row time{display:block;margin-top:2px;color:var(--text-secondary);font-size:12px;font-weight:500}
+.section-title{font-size:14px}
+.badge-open,.badge-received{color:var(--text-secondary);background:var(--bg-elevated)}
+.sync-note[data-state="erro"]::before{background:currentColor}
+.sync-banner{background:var(--accent-soft);border-bottom:1px solid var(--border);padding:8px 20px}
+.sync-banner strong{color:var(--text-primary)}
+.sync-note[data-state="carregando"]::before,.list-skeleton::before,.list-skeleton::after{content:"";display:block;border-radius:5px;background:#DDE4EF;animation:skeleton-pulse 1.4s ease-in-out infinite}
+.sync-note[data-state="carregando"]::before{width:88px;height:7px;margin:6px 0}
+.pay-overview .sync-note[data-state="carregando"]::before,.pay-filter-hero .sync-note[data-state="carregando"]::before{background:#374965}
+.list-skeleton{padding:16px;min-height:63px}
+.list-skeleton::before,.list-skeleton::after{height:9px;width:58%;margin-bottom:9px}
+.list-skeleton::after{width:36%;margin:0}
+.pay-filter-value{font-size:clamp(26px,8.8vw,34px)}
+.pay-filter-hero .filter-chips{flex-wrap:wrap;gap:6px;margin:11px 0 0;padding:0;overflow:visible}
+.pay-filter-hero .chip{padding-inline:11px;border-color:var(--navy-border);background:var(--navy-card);color:#E6ECF7}
+.pay-filter-hero .chip.active{background:#FFF;color:var(--text-primary);border-color:#FFF;font-weight:700}
+#spLista{padding:14px 16px 0}
+#showMorePayables{width:calc(100% - 32px);margin:10px 16px}
+.pay-list{display:grid;gap:9px}
+.pay-item{--status-mark:#A5B1C6;--status-text:var(--text-secondary);background:#FFF;border:0;border-radius:16px;padding:12px 13px 12px 26px;min-height:60px;position:relative;box-shadow:var(--shadow-md)}
+.pay-item::before{content:"";position:absolute;inset:12px auto 12px 12px;width:4px;border-radius:3px;background:var(--status-mark)}
+.pay-item.badge-overdue{--status-mark:#E5484D;--status-text:#C2272D}
+.pay-item.badge-today{--status-mark:#F59E0B;--status-text:#B45309}
+.pay-item .li-name{font-weight:650}
+.pay-item .li-val{color:var(--text-primary);font-size:15px;font-weight:700}
+.pay-item-end{text-align:right}
+.pay-item-status{display:block;color:var(--status-text);font-size:11px;font-weight:650;margin-top:5px}
+.rise,.pay-item-rise{animation:rise .4s ease-out both}
+.pay-priorities.rise,.pay-item-rise{animation-delay:var(--row-delay,.07s)}
+.caixa-torto-card.rise{animation-delay:.13s}
+.kpi-grid.rise{animation-delay:.19s}
+.upcoming-card.rise{animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes skeleton-pulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
-<body data-mobile-privacy="espera">
+<body data-mobile-privacy="espera" data-mobile-view="viewResumo">
 
 <section id="mobilePrivacy" aria-live="polite">
-  <div class="brand-mark" aria-hidden="true">DM</div>
+  <img class="brand-mark" src="icon.svg" width="34" height="34" alt="">
   <h1 id="mobilePrivacyTitle">Abrindo o DM Pay</h1>
   <p id="mobilePrivacyDetail">Conferindo sua sessão…</p>
   <button id="mobilePrivacyAction" type="button" hidden>Mostrar valores</button>
 </section>
 
+<small data-dmpay-build hidden></small>
+
 <!-- HEADER -->
 <header class="app-header">
   <div class="brand-row">
-    <div class="brand-mark">DM</div>
+    <img class="brand-mark" src="icon.svg" width="34" height="34" alt="">
     <div class="brand-info">
       <div class="brand-name">DM <span>Pay</span></div>
-      <div class="brand-tag" id="brandTag">carregando…</div>
-      <small class="build-label" data-dmpay-build></small>
+      <div class="brand-tag" id="brandTag"></div>
     </div>
   </div>
+  <div class="pay-page-title"><button class="header-back" type="button" aria-label="Voltar para Início" onclick="irPara('viewResumo')"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><h1>Contas a pagar</h1></div>
   <div class="header-actions">
     <time class="hdr-date" id="hdrDate"></time>
-    <button class="refresh-btn" id="mobileRefresh" type="button">Atualizar</button>
+    <button class="refresh-btn" id="mobileRefresh" type="button" aria-label="Atualizar"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
     <button class="exit-btn" id="mobileExit" type="button">Sair</button>
   </div>
 </header>
@@ -386,119 +487,129 @@ body[data-mobile-privacy] #mobilePrivacy{display:grid}
 <!-- VIEW: RESUMO -->
 <div class="view active" id="viewResumo">
   <section class="pay-overview" aria-label="Contas a pagar">
-    <div class="pay-priorities">
-      <div class="pay-metric">
-        <div class="pay-label">Vence hoje</div>
-        <div class="sum-val c-warning num" id="homePayToday">—</div>
+    <div class="home-hero rise">
+      <h1 class="pay-label" id="homePayLabel">Para pagar hoje</h1>
+      <div class="hero-amount num">
+        <span id="homePayToday">—</span><span id="homePayCountUp" aria-hidden="true" hidden></span>
       </div>
+      <p id="homePayCount" class="hero-caption" hidden></p>
+    </div>
+    <div class="pay-priorities rise">
+      <button class="pay-metric" id="showOverdue" type="button" aria-label="Ver vencidos">
+        <span class="pay-label overdue-label">Já venceu</span>
+        <span class="sum-val num" id="homePayOverdue">—</span><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
       <div class="pay-metric">
-        <div class="pay-label">Já venceu</div>
-        <div class="sum-val c-danger num" id="homePayOverdue">—</div>
+        <div class="pay-label">Total em aberto</div><div class="sum-val num" id="kvPagar">—</div>
       </div>
     </div>
-    <div class="pay-total">
-      <div><div class="pay-label">Total em aberto</div><div class="num" id="kvPagar">—</div></div>
-      <button class="pay-link" id="showOverdue" type="button">Ver vencidos</button>
-    </div>
-    <p class="sync-note" data-sync="pagar" role="status">Carregando…</p>
+    <p class="sync-note" data-sync="pagar" data-state="carregando" role="status"><span class="sr-only">Carregando…</span></p>
   </section>
-  <div class="caixa-torto-card" id="caixaTortoCard" hidden>
-    <h2 class="ct-label">Boletos vencidos sem confirmação</h2>
-    <p class="ct-detail" id="ctCount"></p>
-    <a class="ct-action" id="ctWhatsApp" target="_blank" rel="noopener noreferrer" hidden>Pedir conferência no WhatsApp</a>
-    <p class="ct-detail" id="ctContactStatus"></p>
-    <p class="sync-note" data-sync="contato"></p>
+  <div class="home-cards">
+  <div class="caixa-torto-card rise" id="caixaTortoCard" hidden>
+    <div class="notice-icon"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5m0 3.5h.01M10.3 3.9 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div>
+    <div class="notice-body">
+      <h2 class="ct-label">Boletos vencidos sem confirmação</h2>
+      <p class="ct-detail" id="ctCount"></p>
+      <a class="ct-action" id="ctWhatsApp" target="_blank" rel="noopener noreferrer" hidden>Pedir conferência no WhatsApp</a>
+      <p class="ct-detail" id="ctContactStatus"></p>
+      <p class="sync-note" data-sync="contato"></p>
+    </div>
   </div>
-
-  <div class="kpi-grid" id="homeIndicators">
+  <div class="kpi-grid rise" id="homeIndicators">
     <div class="kpi-card" onclick="irPara('viewVendas')">
       <div class="kpi-label">Vendas hoje</div>
-      <div class="kpi-value c-success num" id="kvVendas">—</div>
-      <div class="kpi-sub" id="kvVendasSub">carregando…</div>
+      <div class="kpi-value num" id="kvVendas">—</div>
+      <div class="kpi-sub" id="kvVendasSub"></div>
       <p class="sync-note" data-sync="caixa-hoje" role="status"></p>
     </div>
+    <div class="kpi-card" onclick="irPara('viewReceber')">
+      <div class="kpi-label">A receber</div>
+      <div class="kpi-value num" id="kvReceber">—</div>
+      <div class="kpi-sub" id="kvReceberSub"></div>
+      <p class="sync-note" data-sync="receber" role="status"></p>
+    </div>
+  <section class="upcoming-card rise" id="homeUpcoming" hidden>
+    <div class="upcoming-header"><h2>Próximos vencimentos</h2><button type="button" onclick="filtrarPagar('todos'); irPara('viewPagar')">Ver todos</button></div>
+    <div id="homeUpcomingRows"></div>
+  </section>
     <div class="kpi-card" onclick="irPara('viewVendas')">
       <div class="kpi-label">Caixas</div>
       <div class="kpi-value c-accent num" id="kvCaixas">—</div>
-      <div class="kpi-sub" id="kvCaixasSub">carregando…</div>
+      <div class="kpi-sub" id="kvCaixasSub"></div>
       <p class="sync-note" data-sync="caixa-hoje" role="status"></p>
     </div>
-    <div class="kpi-card full" onclick="irPara('viewReceber')">
-      <div class="kpi-label">A receber</div>
-      <div class="kpi-value c-warning num" id="kvReceber">—</div>
-      <div class="kpi-sub" id="kvReceberSub">carregando…</div>
-      <p class="sync-note" data-sync="receber" role="status"></p>
-    </div>
-    <div class="kpi-card full" style="border-color:var(--success);background:var(--success-soft)" onclick="irPara('viewReceber')">
-      <div class="kpi-label" style="color:var(--success)">⚡ Fiado recebido hoje</div>
-      <div class="kpi-value c-success num" id="kvFiado">—</div>
-      <div class="kpi-sub" id="kvFiadoSub">carregando…</div>
+    <div class="kpi-card" onclick="irPara('viewReceber')">
+      <div class="kpi-label"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></svg> Fiado recebido hoje</div>
+      <div class="kpi-value num" id="kvFiado">—</div>
+      <div class="kpi-sub" id="kvFiadoSub"></div>
       <p class="sync-note" data-sync="fiado" role="status"></p>
     </div>
     <div class="kpi-card full" onclick="irPara('viewReceber')">
       <div class="kpi-label">Recebido (faturado) — mês atual</div>
-      <div class="kpi-value c-success num" id="kvRecebido">—</div>
-      <div class="kpi-sub" id="kvRecebidoSub">carregando…</div>
+      <div class="kpi-value num" id="kvRecebido">—</div>
+      <div class="kpi-sub" id="kvRecebidoSub"></div>
       <p class="sync-note" data-sync="recebido" role="status"></p>
     </div>
   </div>
 
-  <div class="section-title" id="homeGrowth">📈 Crescimento</div>
+    <div class="section-title" id="homeGrowth"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 6-6 4 4 8-9m-6 0h6v6"/></svg> Crescimento</div>
   <p class="sync-note" data-sync="crescimento" role="status"></p>
   <div class="yoy-hero" id="yoyHero">
     <div class="yoy-hero-label">Este mês vs mesmo mês do ano passado</div>
     <div class="yoy-hero-mes" id="yoyHeroMes">—</div>
     <div class="yoy-hero-val" id="yoyHeroVal">—</div>
     <div class="yoy-hero-pct" id="yoyHeroPct">—</div>
-    <div class="yoy-hero-vs" id="yoyHeroVs">carregando…</div>
+    <div class="yoy-hero-vs" id="yoyHeroVs"></div>
   </div>
 
   <div class="yoy-trend-card">
     <div class="yoy-trend-title">Últimos meses — comparativo anual</div>
-    <div id="yoyBars"><div style="color:var(--text-muted);font-size:12px">carregando…</div></div>
+    <div id="yoyBars"><div style="color:var(--text-muted);font-size:12px"></div></div>
     <div class="yoy-proj-row">
-      <div class="yoy-proj-label">🔮 Estimativa 2027</div>
+      <div class="yoy-proj-label"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M5 20V9m5 11v-6m5 6V5m5 15V9"/></svg> Estimativa 2027</div>
       <div class="yoy-proj-val" id="yoyProjVal">—</div>
     </div>
   </div>
+  </div><!-- /home-cards -->
 </div>
 
 <!-- VIEW: VENDAS -->
 <div class="view" id="viewVendas">
   <div class="date-nav">
-    <button class="date-nav-btn" aria-label="Dia anterior" onclick="navDate(-1)">←</button>
+    <button class="date-nav-btn" aria-label="Dia anterior" onclick="navDate(-1)"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
     <div class="date-nav-info">
       <div id="svDataLabel" style="font-size:15px;font-weight:600;letter-spacing:-0.02em">—</div>
       <div id="svDataSub" style="font-size:11px;color:var(--text-muted);margin-top:2px;font-weight:500">—</div>
     </div>
-    <button class="date-nav-btn" aria-label="Dia seguinte" onclick="navDate(+1)">→</button>
+    <button class="date-nav-btn" aria-label="Dia seguinte" onclick="navDate(+1)"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
   </div>
-  <p class="sync-note" data-sync="caixa-dia" role="status">Carregando…</p>
+  <p class="sync-note" data-sync="caixa-dia" data-state="carregando" role="status"><span class="sr-only">Carregando…</span></p>
   <div class="summary-row">
-    <div class="sum-box"><div class="sum-label">Total</div><div class="sum-val c-success num" id="svTotal">—</div></div>
+    <div class="sum-box"><div class="sum-label">Total</div><div class="sum-val num" id="svTotal">—</div></div>
     <div class="sum-box"><div class="sum-label">Cupons</div><div class="sum-val num" id="svCupons">—</div></div>
   </div>
   <div class="section-title">Formas de pagamento</div>
-  <div id="svFormas"><div class="empty">Carregando…</div></div>
+  <div id="svFormas"><div class="empty list-skeleton" role="status"><span class="sr-only">Carregando…</span></div></div>
   <div id="svOutrasListas">
     <div class="section-title">Retiradas de caixa</div>
-    <div id="svSangrias"><div class="empty">Carregando…</div></div>
+    <div id="svSangrias"><div class="empty list-skeleton" role="status"><span class="sr-only">Carregando…</span></div></div>
     <div class="section-title">Fechamento por caixa</div>
-    <div id="svCaixas"><div class="empty">Carregando…</div></div>
+    <div id="svCaixas"><div class="empty list-skeleton" role="status"><span class="sr-only">Carregando…</span></div></div>
   </div>
 </div>
 
 <!-- VIEW: A RECEBER -->
 <div class="view" id="viewReceber">
   <div class="summary-row">
-    <div class="sum-box"><div class="sum-label">A vencer</div><div class="sum-val c-warning num" id="srAberto">—</div></div>
+    <div class="sum-box"><div class="sum-label">A vencer</div><div class="sum-val num" id="srAberto">—</div></div>
     <div class="sum-box"><div class="sum-label">Atrasado</div><div class="sum-val c-danger num" id="srAtrasado">—</div></div>
   </div>
   <p class="sync-note" data-sync="receber" role="status"></p>
   <div class="section-title">Recebido este mês</div>
   <div class="sum-box" style="margin-bottom:14px;text-align:center">
     <div class="sum-label">Total recebido (faturado)</div>
-    <div class="sum-val c-success num" id="srRecebido">—</div>
+    <div class="sum-val num" id="srRecebido">—</div>
     <p class="sync-note" data-sync="recebido" role="status"></p>
   </div>
   <div class="search-wrap">
@@ -512,24 +623,25 @@ body[data-mobile-privacy] #mobilePrivacy{display:grid}
     <button type="button" class="chip" data-receive-filter="hoje" aria-pressed="false" onclick="filtrarReceber('hoje')">Vencem hoje</button>
     <button type="button" class="chip" data-receive-filter="recebido" aria-pressed="false" onclick="filtrarReceber('recebido')">Recebidos</button>
   </div>
-  <div id="srLista"><div class="empty">Carregando…</div></div>
+  <div id="srLista"><div class="empty list-skeleton" role="status"><span class="sr-only">Carregando…</span></div></div>
   <button type="button" class="list-more" id="showMoreReceivables" hidden>Ver mais registros</button>
 </div>
 
 <!-- VIEW: A PAGAR -->
 <div class="view" id="viewPagar">
-  <div class="summary-row">
-    <div class="sum-box"><div class="sum-label" id="spTotalLabel">Total em aberto</div><div class="sum-val c-danger num" id="spTotal">—</div></div>
-    <div class="sum-box"><div class="sum-label">Boletos no filtro</div><div class="sum-val num" id="spQuantidade">—</div></div>
-  </div>
-  <p class="sync-note" data-sync="pagar" role="status">Carregando…</p>
-  <div class="filter-chips">
-    <button type="button" class="chip active" data-pay-filter="todos" aria-pressed="true" onclick="filtrarPagar('todos')">Todos</button>
-    <button type="button" class="chip" data-pay-filter="atrasado" aria-pressed="false" onclick="filtrarPagar('atrasado')">Atrasados</button>
-    <button type="button" class="chip" data-pay-filter="hoje" aria-pressed="false" onclick="filtrarPagar('hoje')">Vence hoje</button>
-    <button type="button" class="chip" data-pay-filter="semana" aria-pressed="false" onclick="filtrarPagar('semana')">Esta semana</button>
-  </div>
-  <div id="spLista"><div class="empty">Carregando…</div></div>
+  <section class="pay-filter-hero" aria-label="Total e filtros">
+    <div class="pay-label" id="spTotalLabel">Total em aberto</div>
+    <div class="pay-filter-value num" id="spTotal">—</div>
+    <div class="hero-caption"><span id="spQuantidade">—</span> <span id="spQuantidadeLabel">boletos</span></div>
+    <p class="sync-note" data-sync="pagar" data-state="carregando" role="status"><span class="sr-only">Carregando…</span></p>
+    <div class="filter-chips">
+      <button type="button" class="chip active" data-pay-filter="todos" aria-pressed="true" onclick="filtrarPagar('todos')">Todos</button>
+      <button type="button" class="chip" data-pay-filter="atrasado" aria-pressed="false" onclick="filtrarPagar('atrasado')">Atrasados</button>
+      <button type="button" class="chip" data-pay-filter="hoje" aria-pressed="false" onclick="filtrarPagar('hoje')">Vence hoje</button>
+      <button type="button" class="chip" data-pay-filter="semana" aria-pressed="false" onclick="filtrarPagar('semana')">Esta semana</button>
+    </div>
+  </section>
+  <div id="spLista"><div class="empty list-skeleton" role="status"><span class="sr-only">Carregando…</span></div></div>
   <button type="button" class="list-more" id="showMorePayables" hidden>Ver mais boletos</button>
 </div>
 
@@ -539,19 +651,19 @@ body[data-mobile-privacy] #mobilePrivacy{display:grid}
 <div class="nav-wrap">
   <nav class="bottom-nav">
     <button class="nav-btn active" id="nb-resumo" onclick="irPara('viewResumo')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12l9-7 9 7M5 10v10h14V10"/></svg>
+      <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
       Início
     </button>
     <button class="nav-btn" id="nb-vendas" onclick="irPara('viewVendas')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>
+      <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
       Caixa
     </button>
     <button class="nav-btn" id="nb-receber" onclick="irPara('viewReceber')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+      <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 8 6 6 6-6"/></svg>
       Receber
     </button>
     <button class="nav-btn" id="nb-pagar" onclick="irPara('viewPagar')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14"/></svg>
+      <svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-6-8 6-6 6 6"/></svg>
       Pagar
     </button>
   </nav>
@@ -609,6 +721,16 @@ function atualizarFaixa() {
   };
   const grupos = daTela[document.querySelector('.view.active')?.id] || [];
   const falhas = grupos.map(id => consultas.get(id)).filter(estado => estado?.fase === 'erro');
+  const leituraPagar = consultas.get('pagar')?.valor;
+  const dataAnterior = leituraPagar && leituraPagar.hj !== hoje();
+  el('homePayLabel').textContent = dataAnterior ? 'Para pagar em ' + fmtData(leituraPagar.hj) : 'Para pagar hoje';
+  if (leituraPagar) {
+    const quantidade = leituraPagar.quantidadeHoje;
+    const prazo = dataAnterior ? ' em ' + fmtData(leituraPagar.hj) : ' hoje';
+    el('homePayCount').textContent = quantidade === 1 ? '1 boleto vence' + prazo
+      : quantidade.toLocaleString('pt-BR') + ' boletos vencem' + prazo;
+    if (filtroPagar === 'hoje') el('spTotalLabel').textContent = dataAnterior ? 'Total de ' + fmtData(leituraPagar.hj) : 'Total de hoje';
+  }
   const offline = !navigator.onLine;
   el('mobileSyncBanner').hidden = !offline && falhas.length === 0;
   el('mobileSyncTitle').textContent = offline ? 'Sem conexão' : 'Não foi possível atualizar';
@@ -629,7 +751,13 @@ function atualizarEstado(seletor, estado, mostrarHora = false) {
   if (estado?.fase === 'pronto' && mostrarHora) texto = 'Última atualização: ' + instanteTexto(estado.atualizado);
   document.querySelectorAll(`[data-sync="${seletor}"]`).forEach(node => {
     node.dataset.state = estado?.fase || 'carregando';
-    node.textContent = texto;
+    node.replaceChildren();
+    if (node.dataset.state === 'carregando') {
+      const aviso = document.createElement('span');
+      aviso.className = 'sr-only';
+      aviso.textContent = texto;
+      node.append(aviso);
+    } else node.textContent = texto;
     if (estado?.fase === 'erro') node.setAttribute('aria-label', 'Dados sem atualização');
     else node.removeAttribute('aria-label');
   });
@@ -663,6 +791,11 @@ function atualizarDados(chave, ler, renderizar) {
   });
 }
 
+function quantidadeTexto(valor, singular, plural) {
+  const numero = Number(valor);
+  return numero.toLocaleString('pt-BR') + ' ' + (numero === 1 ? singular : plural);
+}
+
 function totalEmReais(linhas) {
   return linhas.reduce((centavos, linha) => {
     if (linha.amount == null || !Number.isFinite(Number(linha.amount))) throw new Error('Valor ausente ou inválido');
@@ -676,7 +809,7 @@ function blocoVazio(texto) {
 
 function listaSemLeitura(estado) {
   if (estado?.fase === 'erro') return '<div class="empty empty-error">Não foi possível carregar. Toque em Atualizar.</div>';
-  return blocoVazio('Carregando…');
+  return '<div class="empty list-skeleton" role="status"><span class="sr-only">Carregando…</span></div>';
 }
 
 /* NAVEGAÇÃO DE DATAS (view Vendas) */
@@ -714,7 +847,7 @@ function loadCaixaResumo(d) {
     return { total:totalEmReais(vendas), registros:vendas.length, caixas:new Set(caixas.map(r => r.pdv_id)).size };
   }, dados => {
     el('kvVendas').textContent = fmt(dados?.total);
-    el('kvVendasSub').textContent = dados ? dados.registros + ' registros' : '';
+    el('kvVendasSub').textContent = dados ? quantidadeTexto(dados.registros, 'registro', 'registros') : '';
     el('kvCaixas').textContent = dados?.caixas ?? '—';
     el('kvCaixasSub').textContent = dados ? (dados.caixas === 0 ? 'Nenhum caixa registrado' : '') : '';
   });
@@ -741,11 +874,11 @@ function exibirVendas(estado) {
   const elF = document.getElementById('svFormas');
   if(elF) elF.innerHTML = (pos.length+neg.length)===0
     ? '<div class="empty">Sem vendas neste dia.</div>'
-    : `<div class="list-card">${[...pos,...neg].map(([k,v])=>`<div class="list-item"><div class="li-name">${esc(nomeForma(k))}</div><div class="li-val ${v<0||k==='troco'?'c-danger':'c-success'}">${fmt(v)}</div></div>`).join('')}</div>`;
+    : `<div class="list-card">${[...pos,...neg].map(([k,v])=>`<div class="list-item"><div class="li-name">${esc(nomeForma(k))}</div><div class="li-val">${fmt(v)}</div></div>`).join('')}</div>`;
   // sangrias
   const elS = document.getElementById('svSangrias');
   if(elS) elS.innerHTML = !sang.length ? '<div class="empty">Nenhuma retirada neste dia.</div>'
-    : `<div class="list-card">${sang.map(r=>`<div class="list-item"><div><div class="li-name" style="color:var(--danger)">${esc(r.operator||'Operador')}</div><div class="li-sub">${esc(r.notes||'Retirada de caixa')}</div></div><div class="li-val c-danger">${fmt(-Math.abs(Number(r.amount)))}</div></div>`).join('')}<div class="list-item" style="border-top:1px solid var(--border-strong)"><div class="li-name" style="font-weight:700">Total retirado</div><div class="li-val c-danger">${fmt(-Math.abs(totSang))}</div></div></div>`;
+    : `<div class="list-card">${sang.map(r=>`<div class="list-item"><div><div class="li-name" >${esc(r.operator||'Operador')}</div><div class="li-sub">${esc(r.notes||'Retirada de caixa')}</div></div><div class="li-val">${fmt(-Math.abs(Number(r.amount)))}</div></div>`).join('')}<div class="list-item" style="border-top:1px solid var(--border-strong)"><div class="li-name" style="font-weight:700">Total retirado</div><div class="li-val">${fmt(-Math.abs(totSang))}</div></div></div>`;
   // caixas
   const pdvs = {};
   caixas.forEach(r=>{
@@ -759,7 +892,7 @@ function exibirVendas(estado) {
   });
   const elCx = document.getElementById('svCaixas');
   if(elCx) elCx.innerHTML = Object.keys(pdvs).length===0 ? '<div class="empty">Nenhum caixa para este dia.</div>'
-    : Object.entries(pdvs).map(([pid,p],i)=>`<div class="pdv-card"><div class="pdv-head" onclick="togglePdv('pdv2-${i}')"><div><div class="pdv-nome">${esc(p.nome)}</div><div class="pdv-cupons">${p.cupons} cupons</div></div><div class="pdv-total">${fmt(p.total)}</div></div><div class="pdv-ops" id="pdv2-${i}">${Object.values(p.ops).map(op=>`<div class="op-row"><span class="op-nome">${esc(op.nome)}</span><span class="op-val">${fmt(op.total)}</span></div>`).join('')}</div></div>`).join('');
+    : Object.entries(pdvs).map(([pid,p],i)=>`<div class="pdv-card"><div class="pdv-head" onclick="togglePdv('pdv2-${i}')"><div><div class="pdv-nome">${esc(p.nome)}</div><div class="pdv-cupons">${quantidadeTexto(p.cupons, 'cupom', 'cupons')}</div></div><div class="pdv-total">${fmt(p.total)}</div></div><div class="pdv-ops" id="pdv2-${i}">${Object.values(p.ops).map(op=>`<div class="op-row"><span class="op-nome">${esc(op.nome)}</span><span class="op-val">${fmt(op.total)}</span></div>`).join('')}</div></div>`).join('');
 }
 
 function navDate(delta) {
@@ -776,6 +909,7 @@ function irPara(viewId) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(viewId).classList.add('active');
+  document.body.dataset.mobileView = viewId;
   if (navMap[viewId]) document.getElementById(navMap[viewId]).classList.add('active');
   if (anterior !== viewId) document.querySelector('.content-area').scrollTop = 0;
   if (viewId === 'viewVendas') {
@@ -788,6 +922,8 @@ function irPara(viewId) {
     if (CID && !consultas.has('pagar')) loadPagar(hoje());
   } else if (viewId === 'viewReceber' && CID) {
     carregarReceber(false);
+  } else if (viewId === 'viewResumo') {
+    carregarProximos();
   }
   atualizarFaixa();
 }
@@ -922,7 +1058,7 @@ waitAuth(() => {
   revalidarPrivacidade();
   if (encerrando) return;
   el('brandTag').textContent = window.DMPAY_COMPANY?.trade_name || window.DMPAY_COMPANY?.legal_name || 'DM Pay';
-  DMPAY.rememberMobileEmail(window.DMPAY_USER?.email);
+  DMPAY.rememberMobileEmail(window.DMPAY_USER?.email, window.DMPAY_PROFILE?.name);
   el('mobileRefresh').addEventListener('click', atualizarMobile);
   window.addEventListener('offline', atualizarFaixa);
   window.addEventListener('online', () => {
@@ -1058,7 +1194,7 @@ function loadReceberResumo(hj) {
     return resumo;
   }, resumo => {
     el('kvReceber').textContent = resumo ? fmt(Number(resumo.total_amount)) : '—';
-    el('kvReceberSub').textContent = resumo ? `${resumo.total_count} títulos · ${resumo.overdue_count} atrasado(s)` : '';
+    el('kvReceberSub').textContent = resumo ? `${quantidadeTexto(resumo.total_count, 'título', 'títulos')} · ${quantidadeTexto(resumo.overdue_count, 'atrasado', 'atrasados')}` : '';
     el('srAberto').textContent = resumo ? fmt(Number(resumo.total_amount) - Number(resumo.overdue_amount)) : '—';
     el('srAtrasado').textContent = resumo ? fmt(Number(resumo.overdue_amount)) : '—';
   });
@@ -1078,7 +1214,7 @@ function loadRecebidoResumo(hj) {
     return { total:totalEmReais(lista), quantidade:lista.length };
   }, dados => {
     el('kvRecebido').textContent = fmt(dados?.total);
-    el('kvRecebidoSub').textContent = dados ? `${dados.quantidade} recebimentos este mês` : '';
+    el('kvRecebidoSub').textContent = dados ? quantidadeTexto(dados.quantidade, 'recebimento', 'recebimentos') + ' este mês' : '';
     el('srRecebido').textContent = fmt(dados?.total);
   });
 }
@@ -1247,7 +1383,7 @@ function filtrarReceber(f, buscar = true) {
     document.getElementById('srLista').innerHTML = `<div class="list-card">${lista.slice(0, limiteReceber).map(r=>`
       <div class="list-item">
         <div><div class="li-name">${esc(r.customers?.name||'Cliente')}</div><div class="li-sub">${fmtData(r.received_at?.substring(0,10))} <span class="badge badge-received">Recebido</span></div></div>
-        <div><div class="li-val c-success">${fmt(r.amount)}</div></div>
+        <div><div class="li-val">${fmt(r.amount)}</div></div>
       </div>`).join('')}</div>`;
     return;
   }
@@ -1272,15 +1408,15 @@ function filtrarReceber(f, buscar = true) {
       const at = r.status==='overdue'||(r.status==='open'&&r.due_date<hj2);
       const vh = r.due_date===hj2;
       const badge = at?'badge-overdue">Atrasado':vh?'badge-today">Hoje':'badge-open">Em aberto';
-      return `<div class="op-row"><span class="op-nome">${fmtData(r.due_date)} <span class="badge ${badge}</span></span><span class="op-val ${at?'c-danger':'c-warning'}">${fmt(r.amount)}</span></div>`;
+      return `<div class="op-row"><span class="op-nome">${fmtData(r.due_date)} <span class="badge ${badge}</span></span><span class="op-val ${at?'c-danger':hj===r.due_date?'c-warning':''}">${fmt(r.amount)}</span></div>`;
     }).join('');
     return `<div class="pdv-card">
       <div class="pdv-head" onclick="togglePdv('cli-${i}')">
         <div>
           <div class="pdv-nome">${esc(c.nome)}</div>
-          <div class="pdv-cupons">${c.titulos.length} título${c.titulos.length>1?'s':''}${temAtrasado?' · <span style="color:var(--danger)">'+fmt(c.atrasado)+' atrasado</span>':''}</div>
+          <div class="pdv-cupons">${quantidadeTexto(c.titulos.length, 'título', 'títulos')}${temAtrasado?' · <span>'+fmt(c.atrasado)+' em atraso</span>':''}</div>
         </div>
-        <div class="pdv-total" style="color:${temAtrasado?'var(--danger)':'var(--warning)'}">${fmt(c.total)}</div>
+        <div class="pdv-total" >${fmt(c.total)}</div>
       </div>
       <div class="pdv-ops" id="cli-${i}">${titulos}</div>
     </div>`;
@@ -1297,6 +1433,105 @@ el('srBusca').addEventListener('input', () => {
 });
 
 
+const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
+let quadroContagem = 0;
+let mostrouValorHoje = false;
+
+function pararContagem() {
+  cancelAnimationFrame(quadroContagem);
+  el('homePayCountUp').hidden = true;
+  el('homePayToday').parentElement.classList.remove('counting');
+}
+
+function exibirHoje(valor) {
+  pararContagem();
+  const valorFinal = el('homePayToday');
+  valorFinal.textContent = fmt(valor);
+  const legenda = el('homePayCount');
+  legenda.hidden = false;
+  const animar = !mostrouValorHoje && valor > 0 && !movimentoReduzido.matches
+    && !document.hidden && !document.body.dataset.mobilePrivacy && el('viewResumo').classList.contains('active');
+  mostrouValorHoje = true;
+  if (!animar) return;
+
+  const animado = el('homePayCountUp');
+  const inicio = performance.now();
+  let ultimoQuadro = -Infinity;
+  animado.textContent = fmt(Math.max(0.01, valor * .35));
+  animado.hidden = false;
+  valorFinal.parentElement.classList.add('counting');
+  function contar(agora) {
+    const tempo = (agora - inicio) / 600;
+    if (tempo >= 1 || movimentoReduzido.matches || document.hidden || document.body.dataset.mobilePrivacy
+      || !el('viewResumo').classList.contains('active')) {
+      pararContagem();
+      return;
+    }
+    if (agora - ultimoQuadro >= 32) {
+      const progresso = 1 - (1 - Math.max(0, tempo)) ** 3;
+      animado.textContent = fmt(Math.max(0.01, valor * (.35 + .65 * progresso)));
+      ultimoQuadro = agora;
+    }
+    quadroContagem = requestAnimationFrame(contar);
+  }
+  quadroContagem = requestAnimationFrame(contar);
+}
+
+function agruparProximos(lista, hoje) {
+  // A leitura já vem ordenada. Inclui todos os boletos das três primeiras datas futuras.
+  const porData = new Map();
+  for (const boleto of lista) {
+    const data = boleto.due_date;
+    if (!data || data <= hoje) continue;
+    if (!porData.has(data)) {
+      if (porData.size === 3) break;
+      porData.set(data, []);
+    }
+    porData.get(data).push(boleto);
+  }
+  return [...porData].map(([data, boletos]) => ({
+    data, idPrincipal:boletos[0].id, quantidade:boletos.length, total:totalEmReais(boletos)
+  }));
+}
+
+function lerFornecedores(ids) {
+  return lerLinhas(sb.from('payables').select('id,description,suppliers(trade_name,legal_name)')
+    .eq('company_id', CID).in('id', ids));
+}
+
+function guardarFornecedores(fornecedores, ids, linhas) {
+  ids.forEach(id => fornecedores.set(id, null));
+  linhas.forEach(linha => fornecedores.set(linha.id, {
+    nome:linha.suppliers?.trade_name?.trim() || linha.suppliers?.legal_name?.trim(),
+    descricao:linha.description
+  }));
+}
+
+function exibirProximos({ proximos, fornecedores }) {
+  el('homeUpcoming').hidden = proximos.length === 0;
+  el('homeUpcomingRows').innerHTML = proximos.map(({ data, idPrincipal, quantidade, total }) => {
+    const nome = fornecedores.get(idPrincipal)?.nome;
+    const titulo = nome
+      ? nome + (quantidade > 1 ? ' + ' + quantidadeTexto(quantidade - 1, 'boleto', 'boletos') : '')
+      : quantidadeTexto(quantidade, 'boleto', 'boletos');
+    return `<div class="upcoming-row"><div><span class="upcoming-name">${esc(titulo)}</span>
+      <time datetime="${esc(data)}">Vence ${esc(fmtData(data).slice(0, 5))}</time></div><span class="num">${fmt(total)}</span></div>`;
+  }).join('');
+}
+
+function carregarProximos() {
+  const dados = consultas.get('pagar')?.valor;
+  if (!dados || !el('viewResumo').classList.contains('active')) return;
+  exibirProximos(dados);
+  const faltantes = dados.proximos.map(grupo => grupo.idPrincipal).filter(id => !dados.fornecedores.has(id));
+  if (!faltantes.length) return;
+  quandoNecessario('fornecedores-inicio', () => consultar('fornecedores-inicio', () => lerFornecedores(faltantes), detalhe => {
+    if (detalhe.fase !== 'pronto' || consultas.get('pagar')?.valor !== dados) return;
+    guardarFornecedores(dados.fornecedores, faltantes, detalhe.valor);
+    exibirProximos(dados);
+  }), false);
+}
+
 /* ── PAGAR ── */
 function loadPagar(hj) {
   return consultar('pagar', async () => {
@@ -1306,16 +1541,21 @@ function loadPagar(hj) {
       .eq('company_id', CID).in('status', ['open','overdue']).order('due_date').order('id')));
     const hoje = lista.filter(r => r.due_date === hj);
     const atrasados = lista.filter(r => r.due_date < hj);
-    return { lista, hj, fornecedores:new Map(), total:totalEmReais(lista), hoje:totalEmReais(hoje),
-      vencido:totalEmReais(atrasados), quantidadeVencidos:atrasados.length };
+    return { lista, hj, proximos:agruparProximos(lista, hj), fornecedores:new Map(), total:totalEmReais(lista), hoje:totalEmReais(hoje),
+      vencido:totalEmReais(atrasados), quantidadeHoje:hoje.length, quantidadeVencidos:atrasados.length };
   }, estado => {
     atualizarEstado('pagar', estado, true);
     if (estado.fase === 'erro' && !estado.atualizado) filtrarPagar(filtroPagar);
-    if (estado.fase !== 'pronto') return;
+    if (estado.fase !== 'pronto') {
+      pararContagem();
+      return;
+    }
     const dados = estado.valor;
     consultas.delete('fornecedores-pagar');
+    consultas.delete('fornecedores-inicio');
     el('kvPagar').textContent = fmt(dados.total);
-    el('homePayToday').textContent = fmt(dados.hoje);
+    exibirHoje(dados.hoje);
+    carregarProximos();
     el('homePayOverdue').textContent = fmt(dados.vencido);
     const n = dados.quantidadeVencidos;
     el('caixaTortoCard').hidden = n === 0;
@@ -1358,6 +1598,7 @@ function filtrarPagar(f) {
   });
   el('spTotal').textContent = fmt(totalEmReais(visiveis));
   el('spQuantidade').textContent = visiveis.length.toLocaleString('pt-BR');
+  el('spQuantidadeLabel').textContent = visiveis.length === 1 ? 'boleto' : 'boletos';
   el('showMorePayables').hidden = visiveis.length <= limitePagar;
   if (!visiveis.length) {
     consultas.delete('fornecedores-pagar');
@@ -1367,16 +1608,17 @@ function filtrarPagar(f) {
   }
   const exibidos = visiveis.slice(0, limitePagar);
   const montar = () => {
-    area.innerHTML = `<div class="list-card">${exibidos.map(r => {
+    area.innerHTML = `<div class="pay-list">${exibidos.map((r, i) => {
       const atrasado = r.due_date < hj;
       const venceHoje = r.due_date === hj;
       const classe = atrasado ? 'badge-overdue' : venceHoje ? 'badge-today' : 'badge-open';
       const situacao = atrasado ? 'Atrasado' : venceHoje ? 'Hoje' : 'Em aberto';
-      const nome = fornecedores.get(r.id) || 'Fornecedor';
+      const fornecedor = fornecedores.get(r.id);
+      const nome = fornecedor?.nome || fornecedor?.descricao || 'Fornecedor';
       return `
-        <div class="list-item">
-          <div><div class="li-name">${esc(nome)}</div><div class="li-sub">${fmtData(r.due_date)} <span class="badge ${classe}">${situacao}</span></div></div>
-          <div><div class="li-val c-danger">${fmt(r.amount)}</div></div>
+        <div class="list-item pay-item ${classe}${i < 5 ? ' pay-item-rise' : ''}" style="--row-delay:${Math.min(i, 4) * 45}ms">
+          <div><div class="li-name">${esc(nome)}</div><div class="li-sub">${fmtData(r.due_date)}</div></div>
+          <div class="pay-item-end"><div class="li-val num">${fmt(r.amount)}</div><span class="pay-item-status">${situacao}</span></div>
         </div>`;
     }).join('')}</div>`;
   };
@@ -1391,14 +1633,10 @@ function filtrarPagar(f) {
   const anterior = consultas.get('fornecedores-pagar');
   const chaveLote = faltantes.join(',');
   if (anterior?.fase === 'carregando' && anterior.lote === chaveLote) return;
-  consultar('fornecedores-pagar', () => lerLinhas(sb.from('payables')
-    .select('id,description,suppliers(trade_name,legal_name)')
-    .eq('company_id', CID).in('id', faltantes)
-  ), detalhe => {
+  consultar('fornecedores-pagar', () => lerFornecedores(faltantes), detalhe => {
     detalhe.lote = chaveLote;
     if (detalhe.fase !== 'pronto' || consultas.get('pagar')?.valor?.fornecedores !== fornecedores) return;
-    faltantes.forEach(id => fornecedores.set(id, ''));
-    detalhe.valor.forEach(r => fornecedores.set(r.id, r.suppliers?.trade_name || r.suppliers?.legal_name || r.description || ''));
+    guardarFornecedores(fornecedores, faltantes, detalhe.valor);
     if (filtroPagar === f) montar();
   });
 }

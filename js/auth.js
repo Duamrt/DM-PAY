@@ -12,6 +12,7 @@ window.DMPAY = (function() {
   const mobileLockKey = 'dmpay-mobile-lock';
   const mobileActivityKey = 'dmpay-mobile-last-use';
   const mobileEmailKey = 'dmpay-mobile-login-email';
+  const mobileIdentityKey = 'dmpay-mobile-login-identity';
   let _session = null;
 
   function ready() {
@@ -154,16 +155,30 @@ window.DMPAY = (function() {
     localStorage.removeItem(mobileLockKey);
   }
 
-  function rememberMobileEmail(email) {
-    if (typeof email === 'string' && email.includes('@')) localStorage.setItem(mobileEmailKey, email);
+  function rememberMobileEmail(email, name) {
+    if (typeof email !== 'string' || !email.includes('@')) return;
+    localStorage.setItem(mobileEmailKey, email);
+    const nome = typeof name === 'string' ? name.trim() : '';
+    if (nome) localStorage.setItem(mobileIdentityKey, JSON.stringify({ email, name:nome }));
+    else localStorage.removeItem(mobileIdentityKey);
   }
 
   function mobileEmail() {
     return localStorage.getItem(mobileEmailKey) || '';
   }
 
+  function mobileName() {
+    try {
+      const conta = JSON.parse(localStorage.getItem(mobileIdentityKey));
+      return conta?.email === mobileEmail() && typeof conta.name === 'string' ? conta.name : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   function forgetMobileEmail() {
     localStorage.removeItem(mobileEmailKey);
+    localStorage.removeItem(mobileIdentityKey);
   }
 
   async function signOutMobile(reason) {
@@ -212,6 +227,7 @@ window.DMPAY = (function() {
     completeMobileLogin,
     rememberMobileEmail,
     mobileEmail,
+    mobileName,
     forgetMobileEmail,
     postLoginRedirect: postLoginRedirect
   };

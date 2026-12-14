@@ -88,7 +88,7 @@ Card vermelho "Fluxo de Caixa Torto" na home mobile (`mobile.html`).
 - **Sair** encerra a sessão deste navegador. O mobile oculta os dados ao perder o foco ou ir ao segundo plano. Após 15 minutos sem interação, pede um novo login e usa a confirmação adicional existente quando configurada.
 - O relógio de inatividade é preservado ao recarregar e ao fechar e reabrir o app. Enquanto o login está pendente, a sessão antiga não abre a tela financeira. Em falha de rede ao sair, o app apaga a sessão local e mantém o bloqueio.
 - A simulação local cobriu ocultação, retorno, recarga, sessão antiga, novo login com segundo fator e saída com erro ou demora de rede. Validação em celular físico e com conta separada em homologação pendente.
-- Ao pedir login por inatividade, o navegador preenche apenas o e-mail da conta lembrada. **Trocar conta** apaga essa lembrança. **Sair** pede confirmação e também apaga o e-mail lembrado. A tela de entrada não oferece cadastro público.
+- Ao pedir login por inatividade, o navegador preenche o e-mail da conta lembrada e exibe o nome do perfil quando disponível. **Trocar** apaga essa lembrança. **Sair** pede confirmação e também apaga a identificação lembrada. A tela de entrada não oferece cadastro público.
 - Em 14/12, o app instalado foi relatado preso em **Valores ocultos**. A versão publicada foi reproduzida localmente em dois cenários: voltar à tela sem receber um novo foco e iniciar com um arquivo de sessão antigo guardado. O retorno agora usa a visibilidade da tela, **Mostrar valores** revalida a sessão antes de revelar os números, e os arquivos de sessão carregam a mesma versão da página. Mantido o novo login após 15 minutos.
 
 ### MOBILE · Etapa 3 (sem conexão e carregamento)
@@ -98,6 +98,13 @@ Card vermelho "Fluxo de Caixa Torto" na home mobile (`mobile.html`).
 - Ao abrir sem internet depois de uma visita online, o app apresenta a tela pública de reconexão. As consultas financeiras no mobile usam a rede, sem gravar as respostas no cache. Na tela já aberta, a última leitura pode ser exibida em memória com o horário quando a conexão cai.
 - A atualização prepara a tela sem conexão e os ícones antes de trocar de versão. O app só oferece **Atualizar app** quando a nova versão está ativa. O mecanismo mantém caches de outros usos do domínio e tem um aviso de reserva caso uma página antiga apague o cache.
 - Build local da etapa: `v12140605`. Testes locais incluem instalação elegível no Chrome, atualização completa e incompleta, reconexão, carregamento com CPU reduzida e regressões das etapas anteriores. Validação em celular físico e no domínio público pendente.
+
+### MOBILE · Etapa visual (dev, pendente de publicação)
+
+- O Início e Pagar seguem a referência aprovada, com fundo claro, cabeçalho azul-escuro, Inter e ícones de traço. O valor de hoje anima uma única vez após uma consulta bem-sucedida. Falha inicial mantém o traço; falha depois de uma leitura preserva os valores, a data de referência e o horário da leitura.
+- Próximos vencimentos agrupam boletos por dia e somam os valores da mesma leitura de Pagar. O Início consulta, após carregar os valores, até um fornecedor por data exibida. Sem nome disponível, informa a quantidade de boletos. Pagar mantém a consulta dos nomes sob demanda. As faixas de situação e os filtros mantêm a cor associada ao prazo.
+- A entrada usa o emblema oficial, a abertura aprovada e o desenho de fluxo de caixa. Mostra a identificação da conta lembrada e oferece **Trocar**. O número de versão fica visível na entrada, sem ocupar o cabeçalho do Início. O sistema respeita a preferência por reduzir movimento.
+- Validação local com conta fictícia em Chrome, incluindo 390 × 844, filtros, leitura anterior, senha, troca de conta, bloqueio, ausência de internet, atualização e regressões do mobile. Validação em iPhone físico e publicação pendentes.
 
 ### Lockdown REVOKE EXECUTE anon (2026-06-01)
 Funções trigger do DM Pay tiveram `REVOKE EXECUTE FROM PUBLIC,anon,authenticated` aplicado.  
