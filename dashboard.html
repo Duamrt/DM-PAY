@@ -13,7 +13,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/lucide@1.14.0/dist/umd/lucide.min.js" integrity="sha384-jB6ZXxyEV94yzTxgLMvrwwNbn/pTTqwrMDI+v8FV5o5FnId/yn3DJwSdrDujU9A7" crossorigin="anonymous"></script>
-  <script src="js/dashboard.js" defer></script>
+  <script src="js/aviso-vendas.js?v=20261214-protecao" defer></script>
+  <script src="js/dashboard.js?v=20261214-protecao" defer></script>
   <style>
     :root {
       --bg:#FFFFFF; --bg-soft:#F9FAFB; --bg-card:#FFFFFF; --bg-hover:#F3F4F6;
@@ -215,8 +216,8 @@
     @media (max-width:600px){body{grid-template-columns:1fr}.sidebar{display:none}}
   </style>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12141741"></script>
-  <script src="dmpay-version.js?v=v12141741"></script>
+  <script src="js/sentry-init.js?v=v12150524"></script>
+  <script src="dmpay-version.js?v=v12150524"></script>
   <script src="dmpay-mobile.js" defer></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
@@ -331,6 +332,7 @@
         </a>
       </div>
 
+      <p id="avisoVendas" role="status" hidden style="margin:0 0 12px;padding:12px 16px;border-radius:10px;background:var(--accent-soft);color:var(--text);font-size:14px"></p>
       <!-- Aviso: integração com o sistema da loja parada (só aparece se atrasar) -->
       <a id="sync-alert" class="alert-card danger" href="configuracoes.html" hidden style="text-decoration:none;color:inherit;margin-bottom:12px">
         <div class="ac-icon"><i data-lucide="plug-zap"></i></div>

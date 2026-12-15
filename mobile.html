@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="dmpay-version.js?v=v12141741" defer></script>
+<script src="dmpay-version.js?v=v12150524" defer></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const bundle = document.createElement('script');
@@ -23,7 +23,7 @@
     bundle.crossOrigin = 'anonymous';
     bundle.onload = () => {
       const config = document.createElement('script');
-      config.src = 'js/sentry-init.js?v=v12141741';
+      config.src = 'js/sentry-init.js?v=v12150524';
       document.head.appendChild(config);
     };
     document.head.appendChild(bundle);
@@ -497,6 +497,7 @@ button.pay-metric{padding-right:27px}
 .pay-metric .line-icon{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:15px;color:#CBD5E7}
 .pay-overview .sync-note,.pay-filter-hero .sync-note{color:var(--navy-muted);margin-top:8px}
 .home-cards{padding:14px 16px 12px}
+.aviso-vendas{margin:0 0 14px;background:var(--accent-soft);color:var(--text-primary);padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.45}
 .caixa-torto-card{display:flex;align-items:flex-start;gap:12px;background:#FFF;border:0;border-radius:18px;box-shadow:var(--shadow-md);padding:13px 14px 6px;margin-bottom:12px}
 .caixa-torto-card[hidden]{display:none}
 .notice-icon{width:36px;height:36px;flex:none;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
@@ -668,6 +669,7 @@ button.pay-metric{padding-right:27px}
     <p class="sync-note" data-sync="pagar" data-state="carregando" role="status"><span class="sr-only">Carregando…</span></p>
   </section>
   <div class="home-cards">
+  <p class="aviso-vendas" id="avisoVendas" role="status" hidden></p>
   <div class="caixa-torto-card rise" id="caixaTortoCard" hidden>
     <div class="notice-icon"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5m0 3.5h.01M10.3 3.9 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div>
     <div class="notice-body">
@@ -718,7 +720,7 @@ button.pay-metric{padding-right:27px}
     <div class="section-title" id="homeGrowth"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 6-6 4 4 8-9m-6 0h6v6"/></svg> Crescimento</div>
   <p class="sync-note" data-sync="crescimento" role="status"></p>
   <div class="yoy-hero" id="yoyHero">
-    <div class="yoy-hero-label">Este mês vs mesmo mês do ano passado</div>
+    <div class="yoy-hero-label">Mês em andamento · mesmo período do ano anterior</div>
     <div class="yoy-hero-mes" id="yoyHeroMes">—</div>
     <div class="yoy-hero-val" id="yoyHeroVal">—</div>
     <div class="yoy-hero-pct" id="yoyHeroPct">—</div>
@@ -738,6 +740,7 @@ button.pay-metric{padding-right:27px}
 
 <!-- VIEW: VENDAS -->
 <div class="view" id="viewVendas">
+  <p class="aviso-vendas" id="avisoCaixaDia" role="status" hidden>O iCommerce substituiu o lançamento manual deste dia. Só as vendas importadas entram no total.</p>
   <div class="date-nav">
     <button class="date-nav-btn" aria-label="Dia anterior" onclick="navDate(-1)"><svg class="line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
     <div class="date-nav-info">
@@ -831,9 +834,10 @@ button.pay-metric{padding-right:27px}
   </nav>
 </div>
 
-<script src="js/supabase.js?v=v12141741"></script>
-<script src="js/auth.js?v=v12141741"></script>
-<script src="js/auth-guard.js?v=v12141741"></script>
+<script src="js/supabase.js?v=v12150524"></script>
+<script src="js/auth.js?v=v12150524"></script>
+<script src="js/auth-guard.js?v=v12150524"></script>
+<script src="js/aviso-vendas.js?v=20261214-protecao"></script>
 <script>
 const fmt = v => v == null ? '—' : 'R$\u00a0' + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtData = iso => { if(!iso) return '—'; const [y,m,d] = iso.substring(0,10).split('-'); return `${d}/${m}/${y}`; };
@@ -988,7 +992,7 @@ function atualizarDataLabel() {
 function carregarVendas(d) {
   return consultar('vendas:' + d, async () => {
     const [vendas, caixas, sangrias] = await Promise.all([
-      lerLinhas(sbFetchAll(() => sb.from('daily_sales').select('payment_method,amount').eq('company_id',CID).eq('sale_date',d).order('id'))),
+      lerLinhas(sbFetchAll(() => sb.from('daily_sales').select('payment_method,amount,source').eq('company_id',CID).eq('sale_date',d).order('id'))),
       lerLinhas(sbFetchAll(() => sb.from('register_sessions').select('pdv_id,pdv_nome,operador_id,operador_nome,total_vendas,total_cupons').eq('company_id',CID).eq('session_date',d).order('pdv_id').order('operador_id'))),
       lerLinhas(sbFetchAll(() => sb.from('cash_withdrawals').select('amount,operator,notes').eq('company_id',CID).eq('withdrawal_date',d).order('id')))
     ]);
@@ -1018,6 +1022,9 @@ function loadCaixaResumo(d) {
 function exibirVendas(estado) {
   atualizarEstado('caixa-dia', estado, true);
   const dados = estado?.valor;
+  // Nunca colocar um aviso de substituição sobre a última leitura manual.
+  const importado = dados?.vendas.some(v => v.source === 'icommerce');
+  window.DMPAY_VENDAS_MANUAIS?.mostrarDia(importado ? dataSel : null);
   el('svTotal').textContent = fmt(dados?.total);
   el('svCupons').textContent = dados?.cupons?.toLocaleString('pt-BR') ?? '—';
   el('svOutrasListas').hidden = !dados && estado?.fase === 'erro';
@@ -1079,6 +1086,11 @@ function irPara(viewId) {
     const estado = consultas.get('vendas:' + dataSel);
     exibirVendas(estado);
     if (CID && !estado) carregarVendas(dataSel);
+    else if (CID && navigator.onLine && estado?.fase !== 'carregando' &&
+             estado?.valor?.vendas.some(v => v.source === 'manual')) {
+      window.DMPAY_VENDAS_MANUAIS?.conferir();
+      carregarVendas(dataSel);
+    }
   } else if (viewId === 'viewPagar') {
     filtrarPagar(filtroPagar);
     if (CID && !consultas.has('pagar')) loadPagar(hoje());
@@ -1283,6 +1295,7 @@ function observarResumo() {
 
 async function atualizarMobile() {
   if (encerrando) return;
+  window.DMPAY_VENDAS_MANUAIS?.conferir();
   const botao = el('mobileRefresh');
   botao.disabled = true;
   atualizarCabecalho();
@@ -1400,30 +1413,47 @@ function loadFiado(hj) {
   return atualizarDados('fiado', async () => {
     const [ano, mes, dia] = hj.split('-').map(Number);
     const seguinte = isoLocal(new Date(ano, mes - 1, dia + 1));
-    const lista = await lerLinhas(sbFetchAll(() => sb.from('receivables').select('amount')
-      .eq('company_id', CID).gte('received_at', hj + 'T00:00:00').lt('received_at', seguinte + 'T00:00:00')
+    // "sale" é a venda fiada. A forma usada para quitar a dívida não define a origem.
+    const lista = await lerLinhas(sbFetchAll(() => sb.from('receivables').select('customer_id,amount')
+      .eq('company_id', CID).eq('origin', 'sale').eq('status', 'received')
+      .gte('received_at', hj + 'T00:00:00Z').lt('received_at', seguinte + 'T00:00:00Z')
       .order('id')));
-    return { quantidade:lista.length, total:totalEmReais(lista) };
+    const clientes = new Set(lista.map(r => r.customer_id).filter(Boolean));
+    return { clientes:clientes.size, semCadastro:lista.filter(r => !r.customer_id).length, total:totalEmReais(lista) };
   }, dados => {
     el('kvFiado').textContent = fmt(dados?.total);
     if (!dados) {
       el('kvFiadoSub').textContent = '';
       return;
     }
-    const n = dados.quantidade;
-    el('kvFiadoSub').textContent = n === 0 ? 'Nenhum cliente quitou fiado hoje'
-      : n === 1 ? '1 cliente quitou hoje' : `${n} clientes quitaram hoje`;
+    const partes = [];
+    if (dados.clientes) partes.push(quantidadeTexto(dados.clientes, 'cliente', 'clientes'));
+    if (dados.semCadastro) partes.push(quantidadeTexto(dados.semCadastro, 'pagamento sem identificação', 'pagamentos sem identificação'));
+    el('kvFiadoSub').textContent = partes.join(' · ') || 'Nenhum fiado recebido hoje';
   });
 }
 
 /* ── YoY CRESCIMENTO ── */
 function loadYoY() {
-  return atualizarDados('crescimento',
-    () => lerLinhas(sb.rpc('get_yoy_sales', { p_company_id: CID })),
-    renderYoY);
+  return atualizarDados('crescimento', async () => {
+    const data = new Date();
+    const ano = data.getFullYear(), mes = data.getMonth();
+    const dia = data.getDate();
+    const periodo = anoRef => lerLinhas(sbFetchAll(() => sb.from('daily_sales').select('amount')
+      .eq('company_id', CID).gte('sale_date', isoLocal(new Date(anoRef, mes, 1)))
+      .lte('sale_date', isoLocal(new Date(anoRef, mes, Math.min(dia, new Date(anoRef, mes+1, 0).getDate()))))
+      .order('id')));
+    const [historico, atual, anterior] = await Promise.all([
+      lerLinhas(sb.rpc('get_yoy_sales', { p_company_id: CID })),
+      periodo(ano), periodo(ano - 1)
+    ]);
+    return { historico, data, atual:atual.length ? totalEmReais(atual) : null,
+      anterior:anterior.length ? totalEmReais(anterior) : null };
+  }, renderYoY);
 }
 
-function renderYoY(data) {
+function renderYoY(leitura) {
+  const data = leitura?.historico;
   const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
   const MESES_LONG = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const fmtK = v => { const n=Number(v||0); if(n>=1000000) return 'R$'+(n/1000000).toFixed(1).replace('.',',')+'M'; if(n>=1000) return 'R$'+Math.round(n/1000)+'k'; return 'R$'+Math.round(n); };
@@ -1434,7 +1464,7 @@ function renderYoY(data) {
   el('yoyHeroPct').className = 'yoy-hero-pct';
   el('yoyHeroVs').textContent = data ? 'Sem comparação disponível' : '';
   el('yoyProjVal').textContent = '—';
-  if (!data?.length) {
+  if (!data?.length && leitura?.atual == null) {
     el('yoyBars').textContent = '';
     return;
   }
@@ -1445,21 +1475,25 @@ function renderYoY(data) {
     mat[r.ano][r.mes] = Number(r.total);
   }
 
-  const anoAtual = new Date().getFullYear();
-  const mesAtual = new Date().getMonth() + 1;
+  const anoAtual = leitura.data.getFullYear();
+  const mesAtual = leitura.data.getMonth() + 1;
+  const dia = leitura.data.getDate();
+  const diaAnterior = Math.min(dia, new Date(anoAtual-1, mesAtual, 0).getDate());
 
-  // ── Hero: este mês vs ano passado ──
-  const vAtual   = mat[anoAtual]?.[mesAtual];
-  const vAnterior = mat[anoAtual - 1]?.[mesAtual];
-  if (vAtual && vAnterior) {
-    const pct = ((vAtual - vAnterior) / vAnterior) * 100;
+  // O mês inteiro do ano passado continua no histórico, nunca na comparação parcial.
+  const vAtual = leitura.atual;
+  const vAnterior = leitura.anterior;
+  const pctAtual = vAtual !== null && vAnterior > 0 ? (vAtual - vAnterior) / vAnterior * 100 : null;
+  const periodo = fim => (fim === 1 ? '1' : '1 a ' + fim) + ' de ' + MESES_LONG[mesAtual-1].toLowerCase();
+  el('yoyHeroMes').textContent = periodo(dia) + ' de ' + anoAtual;
+  if (vAtual !== null) el('yoyHeroVal').textContent = fmtK(vAtual);
+  if (pctAtual !== null) {
+    const pct = pctAtual;
     const up = pct >= 0;
-    document.getElementById('yoyHeroMes').textContent = MESES_LONG[mesAtual-1] + ' ' + anoAtual;
-    document.getElementById('yoyHeroVal').textContent = fmtK(vAtual);
     const pctEl = document.getElementById('yoyHeroPct');
     pctEl.textContent = (up ? '▲ +' : '▼ ') + pct.toFixed(1).replace('.',',') + '%';
     pctEl.className = 'yoy-hero-pct ' + (up ? 'up' : 'down');
-    document.getElementById('yoyHeroVs').textContent = MESES_LONG[mesAtual-1] + '/' + (anoAtual-1) + ' era ' + fmtK(vAnterior);
+    el('yoyHeroVs').textContent = periodo(diaAnterior) + ' de ' + (anoAtual-1) + ' · ' + fmtK(vAnterior);
   }
 
   // ── Barras: últimos 4 meses ──
@@ -1469,19 +1503,21 @@ function renderYoY(data) {
     if (m <= 0) { m += 12; a -= 1; }
     meses4.push({ mes: m, ano: a });
   }
-  const maxVal = Math.max(...meses4.map(x => mat[x.ano]?.[x.mes] || 0));
+  const maxVal = Math.max(...meses4.map(x => x.ano === anoAtual && x.mes === mesAtual
+    ? vAtual || 0 : mat[x.ano]?.[x.mes] || 0));
   let barsHtml = '';
   for (const { mes, ano } of meses4) {
-    const v = mat[ano]?.[mes] || 0;
+    const emAndamento = ano === anoAtual && mes === mesAtual;
+    const v = emAndamento ? vAtual : mat[ano]?.[mes] || 0;
     const vPrev = mat[ano-1]?.[mes];
-    const pct = vPrev ? ((v - vPrev) / vPrev * 100) : null;
+    const pct = emAndamento ? pctAtual : vPrev ? ((v - vPrev) / vPrev * 100) : null;
     const w = maxVal > 0 ? Math.round(v / maxVal * 100) : 0;
     const color = !pct ? '#64748B' : pct >= 0 ? '#10B981' : '#EF4444';
     const pctStr = pct !== null ? `<span class="yoy-bar-pct" style="color:${color}">${pct>=0?'+':''}${pct.toFixed(1).replace('.',',')}%</span>` : '<span class="yoy-bar-pct" style="color:var(--text-muted)">—</span>';
     barsHtml += `<div class="yoy-bar-row">
       <div class="yoy-bar-label">${MESES[mes-1]}</div>
       <div class="yoy-bar-track"><div class="yoy-bar-fill" style="width:${w}%;background:${color}"></div></div>
-      <div class="yoy-bar-val">${fmtK(v)}</div>
+      <div class="yoy-bar-val">${v === null ? '—' : fmtK(v)}</div>
       ${pctStr}
     </div>`;
   }

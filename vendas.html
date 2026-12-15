@@ -317,6 +317,31 @@
     .close-btn:hover{background:var(--bg-hover);color:var(--text)}
     .close-btn svg{width:16px;height:16px}
 
+    .manual-choice{width:100%;display:flex;gap:12px;padding:14px;border:1px solid var(--border);border-radius:8px;cursor:pointer;align-items:flex-start;text-align:left;background:var(--bg-card);font:inherit;color:var(--text)}
+    .manual-choice:enabled:hover,.manual-choice:focus-visible{border-color:var(--accent)}
+    .manual-choice:disabled{cursor:not-allowed;background:var(--bg-soft)}
+    .manual-choice .manual-lock{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--bg-card);color:var(--text-muted)}
+    .manual-choice .manual-title{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px}
+    .manual-choice .manual-status{font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;background:var(--bg-card);color:var(--text-muted);border:1px solid var(--border)}
+    .manual-choice:enabled .manual-status,.manual-choice:enabled .manual-lock,.manual-choice:disabled .manual-keyboard{display:none}
+    #digitarVendasMotivo{display:block;margin-top:4px;font-size:12px;color:var(--text-muted);line-height:1.5}
+    #manualVenda{margin:auto;padding:0;color:var(--text);width:min(450px,calc(100% - 24px));max-height:94dvh}
+    #manualVenda::backdrop{background:rgba(0,0,0,.55)}
+    #manualVenda .modal-head,#manualVenda .modal-foot{gap:12px}
+    #manualVenda label,.manual-total{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:500}
+    #manualVenda input{min-width:0;width:min(53%,175px);padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;font-variant-numeric:tabular-nums;text-align:right}
+    #manualVenda input:focus{outline:2px solid var(--accent)}
+    #manualVenda fieldset{padding:0;border:0;margin:14px 0;display:grid;gap:8px;min-width:0}
+    #manualVenda fieldset:disabled{opacity:.58}
+    #manualVenda :disabled{cursor:not-allowed}
+    #manualVenda button:disabled{opacity:.55}
+    #manualVenda .btn{min-height:42px}
+    #manualAviso{font-size:13px;line-height:1.45;padding:10px 12px;margin-top:12px;background:var(--bg-soft);color:var(--text);border-radius:8px}
+    #manualAviso[data-erro]{color:var(--danger);background:var(--danger-soft)}
+    .manual-total{border-top:1px solid var(--border);padding-top:14px;font-weight:600}
+    .manual-total output{font-size:20px;font-variant-numeric:tabular-nums}
+    @media(max-width:520px){#manualVenda .modal-body,#manualVenda .modal-foot,#manualVenda .modal-head{padding:14px}#manualVenda input{font-size:16px}}
+
     /* Form conciliação */
     .recon-head{display:grid;grid-template-columns:28px 1fr 120px 140px 40px;gap:10px;align-items:center;padding:10px 0 8px;border-bottom:1px solid var(--border);font-size:10.5px;font-weight:600;color:var(--text-soft);text-transform:uppercase;letter-spacing:.06em}
     .recon-head .col-icom{text-align:right;display:inline-flex;align-items:center;gap:4px;justify-content:flex-end}
@@ -349,11 +374,12 @@
     }
   </style>
   <script src="https://browser.sentry-cdn.com/10.51.0/bundle.replay.min.js" integrity="sha384-Ep6YoHS44q8X5C4rquklASg21nwJksP31hvIKkeg3h5F/dfA+mYz0liIh8lwBrQm" crossorigin="anonymous"></script>
-  <script src="js/sentry-init.js?v=v12141741"></script>
-  <script src="dmpay-version.js?v=v12141741"></script>
+  <script src="js/sentry-init.js?v=v12150524"></script>
+  <script src="dmpay-version.js?v=v12150524"></script>
   <script src="dmpay-mobile.js" defer></script>
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/aviso-vendas.js?v=20261215-dias-passados"></script>
   <script src="js/auth-guard.js"></script>
   <script src="js/topbar.js"></script>
   <script src="js/theme.js"></script>
@@ -433,6 +459,7 @@
         </div>
       </div>
 
+      <p id="avisoVendas" role="status" hidden style="margin:0 0 12px;padding:12px 16px;border-radius:10px;background:var(--accent-soft);color:var(--text);font-size:14px"></p>
       <!-- Banner de sincronização iCommerce -->
       <div class="sync-banner">
         <div class="sync-left">
@@ -810,12 +837,11 @@
       <div class="modal-head">
         <div>
           <h2>Importação manual de vendas</h2>
-          <div class="modal-head-sub">Quando o iCommerce estiver offline ou pra dias retroativos</div>
+          <div class="modal-head-sub">A digitação é exclusiva para dias anteriores sem vendas registradas.</div>
         </div>
         <button class="close-btn" onclick="closeImport()"><i data-lucide="x"></i></button>
       </div>
       <div class="modal-body">
-        <p style="margin:0 0 16px;font-size:12.5px;color:var(--text-muted);line-height:1.55">3 formas de alimentar vendas sem depender da integração automática:</p>
 
         <div style="display:flex;flex-direction:column;gap:8px">
           <div style="display:flex;gap:12px;padding:14px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:.15s;align-items:flex-start" onmouseover="this.style.borderColor='var(--border-strong)'" onmouseout="this.style.borderColor='var(--border)'">
@@ -835,13 +861,14 @@
             </div>
           </div>
 
-          <div style="display:flex;gap:12px;padding:14px;border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:.15s;align-items:flex-start" onmouseover="this.style.borderColor='var(--border-strong)'" onmouseout="this.style.borderColor='var(--border)'">
-            <div style="width:36px;height:36px;border-radius:8px;background:var(--bg-soft);color:var(--text-muted);display:grid;place-items:center;flex-shrink:0"><i data-lucide="keyboard" style="width:16px;height:16px"></i></div>
-            <div>
-              <div style="font-size:13px;font-weight:600;margin-bottom:2px">Digitar manualmente</div>
-              <div style="font-size:12px;color:var(--text-muted);line-height:1.5">Pra ajustar um dia específico ou incluir fechamento retroativo.</div>
-            </div>
-          </div>
+          <button type="button" class="manual-choice" id="digitarVendas" aria-haspopup="dialog" aria-describedby="digitarVendasMotivo" disabled>
+            <span class="manual-lock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg></span>
+            <span class="manual-keyboard" style="width:36px;flex-shrink:0;text-align:center"><i data-lucide="keyboard" style="width:16px;height:16px"></i></span>
+            <span>
+              <span class="manual-title"><strong>Digitar manualmente</strong><span class="manual-status">Bloqueado</span></span>
+              <span id="digitarVendasMotivo">Para evitar contar as vendas do iCommerce duas vezes, a digitação só será liberada quando a proteção estiver ativa.</span>
+            </span>
+          </button>
         </div>
 
         <div style="margin-top:14px;padding:10px 12px;background:var(--accent-soft);border-radius:7px;font-size:12px;display:flex;gap:8px;color:var(--accent);align-items:flex-start">
@@ -851,10 +878,40 @@
       </div>
       <div class="modal-foot">
         <button class="btn btn-ghost" onclick="closeImport()">Fechar</button>
-        <button class="btn btn-primary"><i data-lucide="check"></i>Continuar</button>
       </div>
     </div>
   </div>
+
+  <template id="modeloVendaManual">
+  <dialog id="manualVenda" class="modal" aria-labelledby="manualTitulo">
+    <form id="manualForm" autocomplete="off">
+      <div class="modal-head">
+        <div>
+          <h2 id="manualTitulo">Vendas do dia</h2>
+          <div class="modal-head-sub">Somente dias anteriores a hoje, sem vendas registradas.</div>
+        </div>
+        <button type="button" class="close-btn" data-fechar aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body">
+        <label>Data da venda <input id="manualData" type="date" required min="0001-01-01"></label>
+        <div id="manualAviso" role="status" aria-live="polite"></div>
+        <fieldset id="manualValores" disabled>
+          <label>Dinheiro bruto <input name="dinheiro" inputmode="decimal" placeholder="0,00"></label>
+          <label>Troco entregue <input name="troco" inputmode="decimal" placeholder="0,00"></label>
+          <label>Pix <input name="pix" inputmode="decimal" placeholder="0,00"></label>
+          <label>Crédito <input name="credito" inputmode="decimal" placeholder="0,00"></label>
+          <label>Débito <input name="debito" inputmode="decimal" placeholder="0,00"></label>
+          <label>Vendido fiado <input name="a_prazo" inputmode="decimal" placeholder="0,00"></label>
+        </fieldset>
+        <div class="manual-total">Total vendido <output id="manualTotal">—</output></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-fechar>Cancelar</button>
+        <button class="btn btn-primary" id="manualSalvar" type="submit" disabled>Salvar vendas</button>
+      </div>
+    </form>
+  </dialog>
+  </template>
 
   <script>
     lucide.createIcons();
@@ -873,7 +930,11 @@
     // Modais
     function openModal(){ document.getElementById('modal').classList.add('open'); lucide.createIcons(); }
     function closeModal(){ document.getElementById('modal').classList.remove('open'); }
-    function openImport(){ document.getElementById('modalImport').classList.add('open'); lucide.createIcons(); }
+    function openImport(){
+      window.DMPAY_VENDAS_MANUAIS?.conferir();
+      document.getElementById('modalImport').classList.add('open');
+      lucide.createIcons();
+    }
     function closeImport(){ document.getElementById('modalImport').classList.remove('open'); }
     document.getElementById('modal').addEventListener('click', e => {
       if (e.target.id === 'modal') closeModal();
@@ -892,6 +953,6 @@
       document.getElementById('totalCalc').textContent = 'R$ ' + total.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
     }
   </script>
-  <script src="js/vendas.js"></script>
+  <script src="js/vendas.js?v=20261215-dias-passados"></script>
 </body>
 </html>

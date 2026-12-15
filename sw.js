@@ -1,6 +1,6 @@
 // DM Pay: o cache contém apenas a tela sem conexão e arquivos públicos de instalação.
 const PREFIX = 'dmpay-mobile-';
-const CACHE = 'dmpay-mobile-v12141741';
+const CACHE = 'dmpay-mobile-v12150524';
 const BUILD = CACHE.slice(PREFIX.length);
 const PUBLIC_FILES = [
   '/offline.html', '/manifest.json', '/icon-192.png', '/icon-512.png',

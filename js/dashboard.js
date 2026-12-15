@@ -65,6 +65,7 @@ if (!window.sbFetchAll) window.sbFetchAll = async function(build){ const out=[];
     const firstName = (profile.name || profile.email || '').split(' ')[0];
     const empresaNome = company.trade_name || company.legal_name || 'sua empresa';
     avisoIntegracao(company.id);
+    window.DMPAY_VENDAS_MANUAIS?.conferir();
 
     // === HERO ===
     const h = new Date().getHours();

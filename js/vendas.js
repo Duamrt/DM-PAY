@@ -24,12 +24,14 @@
   }
   // Cache do último fechamento pra drawer
   let _ultimoFiadoItens = [];
+  let _resumoFiado = '';
   let _ultimoSangriaItens = [];
   let _ultimaDataFechamento = null;
   // Cache pra navegação de data
   let _COMPANY_ID = null;
   let _porDia = {};
   let _porDiaForma = {};
+  let _diasManuais = new Set();
   let _diasOrdenados = []; // ISO, ordem crescente, só dias com venda
 
   function renderFormasPagamento(dataIso) {
@@ -121,8 +123,8 @@
     const dt = _ultimaDataFechamento ? _ultimaDataFechamento.split('-').reverse().join('/') : '';
     const total = _ultimoFiadoItens.reduce((s,i)=>s+Number(i.valor||0),0);
     abrirDrawer(
-      'Clientes que quitaram fiado',
-      `${_ultimoFiadoItens.length} cliente${_ultimoFiadoItens.length!==1?'s':''} quitou${_ultimoFiadoItens.length!==1?'ram':''} fiado em ${dt}`,
+      'Fiado recebido',
+      `${_resumoFiado} · ${dt}`,
       _ultimoFiadoItens,
       'R$ ' + fmtBRLfull(total)
     );
@@ -179,10 +181,159 @@
 
   window.DMPAY_VENDAS = { nav, navHoje, abrirFiado, abrirSangria, fecharDrawer, selectarData, prevDia, nextDia, onPickDate };
 
+  const digitar = document.getElementById('digitarVendas');
+  digitar?.addEventListener('click', async () => {
+    if (digitar.disabled || document.getElementById('manualVenda')) return;
+    const loja = window.DMPAY_COMPANY?.id;
+    const limite = await window.DMPAY_VENDAS_MANUAIS?.conferir();
+    const modal = document.getElementById('modalImport');
+    if (!loja || loja !== window.DMPAY_COMPANY?.id || typeof limite !== 'string' ||
+        digitar.disabled || !modal.classList.contains('open')) return;
+    modal.classList.remove('open');
+    abrirVendaManual(loja, limite);
+  });
+
+  function abrirVendaManual(loja, limite) {
+    // O formulário só existe na página após confirmação atual da proteção.
+    const dialogo = document.getElementById('modeloVendaManual').content.firstElementChild.cloneNode(true);
+    document.body.append(dialogo);
+    const form = document.getElementById('manualForm');
+    const data = document.getElementById('manualData');
+    const campos = document.getElementById('manualValores');
+    const aviso = document.getElementById('manualAviso');
+    const salvar = document.getElementById('manualSalvar');
+    const fechar = dialogo.querySelectorAll('[data-fechar]');
+    let versao = 0, diaLiberado = null, gravando = false;
+    const indisponivel = 'Não foi possível conferir a data. Tente novamente antes de lançar.';
+    const somentePassado = 'Escolha um dia anterior a hoje. Hoje e datas futuras estão bloqueados.';
+
+    function informar(texto, erro = false) {
+      aviso.textContent = texto;
+      aviso.toggleAttribute('data-erro', erro);
+    }
+
+    async function impedimento(dia) {
+      if (loja !== window.DMPAY_COMPANY?.id || window.DMPAY_VIEW_AS || !['dono','admin','financeiro'].includes(window.DMPAY_PROFILE?.role)) {
+        return 'Seu acesso não permite lançar vendas.';
+      }
+      if (!dia || dia > limite || !data.validity.valid) return somentePassado;
+      const [ano, mes] = dia.split('-').map(Number);
+      const [vendas, caixas, fechado] = await Promise.all([
+        sb.from('daily_sales').select('id').eq('company_id', loja).eq('sale_date', dia).limit(1),
+        sb.from('register_sessions').select('pdv_id').eq('company_id', loja).eq('session_date', dia).limit(1),
+        sb.rpc('dmp_is_closed', { p_year:ano, p_month:mes })
+      ]);
+      if (vendas.data?.length || caixas.data?.length) return 'Este dia já tem vendas ou fechamento de caixa. Escolha outra data.';
+      if (fechado.data === true) return 'Este mês já foi fechado. Escolha outra data.';
+      if (vendas.error || caixas.error || fechado.error || !Array.isArray(vendas.data) ||
+          !Array.isArray(caixas.data) || fechado.data !== false) return indisponivel;
+      return '';
+    }
+
+    function lerValores() {
+      const valores = {};
+      for (const campo of campos.querySelectorAll('input')) {
+        const texto = campo.value.trim() || '0';
+        // Aceita 1234,56, 1.234,56 e teclado decimal com ponto.
+        if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$|^\d+\.\d{1,2}$/.test(texto)) {
+          return { erro:'Use valores positivos com até duas casas decimais, como 125,50.' };
+        }
+        const normal = /^\d+\.\d{1,2}$/.test(texto) ? texto : texto.replace(/\./g,'').replace(',','.');
+        const [inteiro, fracao = ''] = normal.split('.');
+        const centavos = Number(inteiro) * 100 + Number(fracao.padEnd(2, '0'));
+        if (!Number.isSafeInteger(centavos) || centavos >= 1e14) return { erro:'Confira o valor informado.' };
+        valores[campo.name] = centavos;
+      }
+      if (valores.troco > valores.dinheiro) return { erro:'O troco não pode superar o dinheiro recebido.' };
+      valores.troco *= -1;
+      const total = Object.values(valores).reduce((a,b) => a + b, 0);
+      return { valores, total };
+    }
+
+    function atualizarTotal() {
+      const { valores, total, erro } = lerValores();
+      document.getElementById('manualTotal').textContent = total ? 'R$ ' + fmtBRLfull(total/100) : '—';
+      const valido = diaLiberado && data.value === diaLiberado && data.value <= limite &&
+        loja === window.DMPAY_COMPANY?.id && !digitar.disabled;
+      salvar.disabled = !valido || gravando || !total;
+      if (valido && !gravando) informar(erro || 'Se o iCommerce enviar este dia, os valores importados substituirão os digitados. Não inclua pagamentos de fiado antigo.', !!erro);
+      return { valores, total };
+    }
+
+    async function conferirData() {
+      const pedido = ++versao;
+      const dia = data.value;
+      diaLiberado = null;
+      campos.disabled = salvar.disabled = true;
+      document.getElementById('manualTotal').textContent = '—';
+      informar('Conferindo a data…');
+      const bloqueio = await impedimento(dia).catch(() => indisponivel);
+      if (pedido !== versao || !dialogo.open || data.value !== dia) return;
+      if (bloqueio) return informar(bloqueio, true);
+      diaLiberado = dia;
+      campos.disabled = false;
+      atualizarTotal();
+    }
+
+    data.max = limite;
+    data.value = limite;
+    dialogo.addEventListener('close', () => dialogo.remove(), { once:true });
+    dialogo.showModal();
+    conferirData();
+    fechar.forEach(btn => btn.addEventListener('click', () => dialogo.close()));
+    dialogo.addEventListener('cancel', e => { if (gravando) e.preventDefault(); });
+    data.addEventListener('input', conferirData);
+    campos.addEventListener('input', atualizarTotal);
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (gravando || !dialogo.open) return;
+      const { valores } = atualizarTotal();
+      if (salvar.disabled) return;
+      const dia = data.value;
+      gravando = true;
+      diaLiberado = null;
+      data.disabled = campos.disabled = salvar.disabled = true;
+      fechar.forEach(btn => btn.disabled = true);
+      informar('Conferindo a data novamente…');
+      let salvo = false;
+      try {
+        const limiteAtual = await window.DMPAY_VENDAS_MANUAIS?.conferir();
+        if (typeof limiteAtual !== 'string' || loja !== window.DMPAY_COMPANY?.id) {
+          return informar('Digitação bloqueada. Não foi possível confirmar a proteção contra vendas duplicadas.', true);
+        }
+        if (dia > limiteAtual) return informar(somentePassado, true);
+        const bloqueio = await impedimento(dia);
+        if (bloqueio) return informar(bloqueio, true);
+        informar('Salvando vendas…');
+        // A proteção e o histórico são obrigatórios na mesma gravação.
+        const { data:confirmado, error } = await sb.rpc('dmp_save_manual_sales', {
+          p_company_id:loja, p_day:dia, p_cents:valores
+        });
+        if (error?.code === '23505') return informar('Já existem vendas neste dia. Confira o fechamento.', true);
+        if (error || confirmado !== true) throw new Error('Inclusão não confirmada');
+        salvo = true;
+        const [ano, mes] = dia.split('-').map(Number);
+        ANO = ano; MES_NUM = mes; MES = mes - 1;
+        await init();
+        if (!_porDia[dia]) throw new Error('Vendas indisponíveis');
+        if (_ultimaDataFechamento !== dia) await selectarData(dia);
+        dialogo.close();
+      } catch {
+        informar(salvo ? 'Vendas salvas. Atualize a página para conferir.' :
+          'Não foi possível confirmar. Atualize a página e confira o dia antes de repetir.', true);
+      } finally {
+        gravando = false;
+        data.disabled = salvo || digitar.disabled;
+        fechar.forEach(btn => btn.disabled = false);
+      }
+    });
+  }
+
   async function init() {
     if (!window.DMPAY_COMPANY) { setTimeout(init, 100); return; }
     const COMPANY_ID = window.DMPAY_COMPANY.id;
     _COMPANY_ID = COMPANY_ID;
+    window.DMPAY_VENDAS_MANUAIS?.conferir();
     const periodoEl = document.getElementById('vendas-periodo');
     if (periodoEl) periodoEl.textContent = `${MESES[MES]} / ${String(ANO).slice(2)}`;
 
@@ -194,11 +345,11 @@
     // 2 queries cirúrgicas: mês atual + mesmo mês do ano anterior (para o comparativo do gráfico)
     // Antes: 1 query com ano inteiro (.limit 10000). Agora: ~60 registros cada.
     const [salesAtualR, salesPassadoR] = await Promise.all([
-      sb.from('daily_sales').select('sale_date, payment_method, amount')
+      sb.from('daily_sales').select('sale_date, payment_method, amount, source')
         .eq('company_id', COMPANY_ID)
         .gte('sale_date', inicioMes).lte('sale_date', fimMes)
         .limit(1500),
-      sb.from('daily_sales').select('sale_date, payment_method, amount')
+      sb.from('daily_sales').select('sale_date, payment_method, amount, source')
         .eq('company_id', COMPANY_ID)
         .gte('sale_date', inicioMesPassadoComp).lte('sale_date', fimMesPassadoComp)
         .limit(1500)
@@ -220,6 +371,7 @@
     });
     _porDia = porDia;
     _porDiaForma = porDiaForma;
+    _diasManuais = new Set(sales.filter(s => s.source === 'manual').map(s => s.sale_date));
     _diasOrdenados = Object.keys(porDia).sort();
 
     // === KPIs ===
@@ -228,9 +380,15 @@
     const totalMes = mesAtual.reduce((s,d) => s + porDia[d], 0);
     const diasComVenda = mesAtual.length;
 
-    const mesAnoPassado = Object.keys(porDia).filter(d => d >= inicioMesPassadoComp && d <= fimMesPassadoComp);
+    const emAndamento = ANO === HOJE.getFullYear() && MES === HOJE.getMonth();
+    const diaLimite = Math.min(HOJE.getDate(), diasNoMes(ANO-1, MES));
+    const fimComparavel = emAndamento ? inicioMesPassadoComp.slice(0,8) + String(diaLimite).padStart(2,'0') : fimMesPassadoComp;
+    const mesAnoPassado = Object.keys(porDia).filter(d => d >= inicioMesPassadoComp && d <= fimComparavel);
     const totalMesPassado = mesAnoPassado.reduce((s,d) => s + porDia[d], 0);
-    const deltaPct = totalMesPassado > 0 ? ((totalMes/totalMesPassado - 1) * 100).toFixed(1) : 0;
+    const diasComparaveis = emAndamento ? mesAtual.filter(d => d <= HOJE_ISO) : mesAtual;
+    const totalComparavel = diasComparaveis.reduce((s,d) => s + porDia[d], 0);
+    const deltaPct = totalMesPassado > 0 && diasComparaveis.length
+      ? ((totalComparavel/totalMesPassado - 1) * 100).toFixed(1) : null;
 
     // Projeção mês: média * dias totais
     const mediaDia = diasComVenda > 0 ? totalMes / diasComVenda : 0;
@@ -246,7 +404,13 @@
     if (kpis[3]) kpis[3].textContent = fmtBRL(melhorVal);
 
     const subs = document.querySelectorAll('.kpi-sub');
-    if (subs[0]) subs[0].innerHTML = `${diasComVenda} dia${diasComVenda!==1?'s':''}${totalMesPassado > 0 ? ` · <span class="${deltaPct>=0?'up':'down'}">${deltaPct>=0?'+':''}${deltaPct}% vs ${MES_NUM.toString().padStart(2,'0')}/${(ANO-1).toString().slice(2)}</span>` : ''}`;
+    if (subs[0]) {
+      const mesRef = String(MES_NUM).padStart(2,'0');
+      const ate = emAndamento ? (diaLimite === 1 ? '01/' : '01 a ' + String(diaLimite).padStart(2,'0') + '/') : '';
+      subs[0].innerHTML = `${diasComVenda} dia${diasComVenda!==1?'s':''}` + (deltaPct !== null
+        ? ` · <span class="${deltaPct>=0?'up':'down'}">${deltaPct>=0?'+':''}${deltaPct.replace('.',',')}% vs ${ate}${mesRef}/${ANO-1}</span>`
+        : emAndamento ? ' · Mês em andamento' : '');
+    }
     if (subs[1]) subs[1].innerHTML = `baseado em média de ${fmtBRL(mediaDia)}/dia`;
     if (subs[2]) subs[2].innerHTML = `ticket médio exige cupons · <a href="#" onclick="return false" style="color:var(--text-soft)">em breve</a>`;
     if (kpis[2]) kpis[2].textContent = '—';
@@ -461,6 +625,20 @@
     _ultimaDataFechamento = dataIso;
     const [y,m,d] = dataIso.split('-');
     const dtLabel = `${d}/${m}/${y}`;
+    const manual = _diasManuais.has(dataIso);
+    const tagDia = document.querySelector('.recon-card .auto-tag');
+    if (tagDia) {
+      if (manual) tagDia.textContent = 'Manual';
+      else if (tagDia.textContent === 'Manual') tagDia.textContent = 'Auto · ' + (window._DMPAY_ERP_LABEL || 'iCommerce');
+    }
+    const tituloFormas = document.querySelector('.pay-card h3');
+    if (tituloFormas && (manual || tituloFormas.dataset.manual)) {
+      tituloFormas.innerHTML = `<i data-lucide="wallet"></i> Formas de pagamento — ${esc(d)}/${esc(m)} ` +
+        (manual ? '<span class="auto-tag">Manual</span>' : window._DMPAY_AUTO_TAG_HTML || '');
+      if (manual) tituloFormas.dataset.manual = '1';
+      else delete tituloFormas.dataset.manual;
+      window.lucide?.createIcons();
+    }
     const reconData = document.getElementById('recon-data');
     if (reconData) reconData.textContent = dtLabel;
     const picker = document.getElementById('recon-date-picker');
@@ -483,70 +661,87 @@
     const inicio = dataIso + 'T00:00:00Z';
     const fim    = proxDia + 'T00:00:00Z';
 
-    // 1) Recebimentos de fiado: parcelas com received_at no dia (iCommerce)
-    //    Fallback: daily_sales payment_method='recebimento' (OMSYS/Ducal)
-    const { data: recs, error: errR } = await sb.from('receivables')
+    const fiadoValEl = document.getElementById('fiado-valor');
+    const fiadoDetEl = document.getElementById('fiado-detalhe');
+    const fiadoAlertEl = document.getElementById('fiado-alerta');
+    const btnFiado = document.getElementById('btn-fiado-detalhes');
+    const liqValEl = document.getElementById('liquido-valor');
+    const liqDetEl = document.getElementById('liquido-detalhe');
+    _ultimoFiadoItens = [];
+    _ultimoSangriaItens = [];
+    document.getElementById('sangria-valor').textContent = '—';
+    document.getElementById('sangria-detalhe').textContent = '';
+    document.getElementById('btn-sangria-detalhes').disabled = true;
+    btnFiado.disabled = true;
+    fiadoAlertEl.style.display = 'none';
+    fiadoValEl.textContent = liqValEl.textContent = '—';
+    fiadoDetEl.textContent = liqDetEl.textContent = '';
+
+    // A origem identifica a venda fiada, independentemente da forma de quitação.
+    const { data: recs, error: errR } = await sbFetchAll(() => sb.from('receivables')
       .select('id, amount, received_at, description, customer_id, customers(name)')
       .eq('company_id', companyId)
+      .eq('origin', 'sale')
+      .eq('status', 'received')
       .gte('received_at', inicio)
       .lt('received_at', fim)
-      .not('received_at', 'is', null)
-      .limit(5000);
-    if (errR) { console.error('fechamento fiado', errR); }
+      .order('id'));
+    if (_ultimaDataFechamento !== dataIso) return;
+    let erroFiado = !!errR;
 
     // Agrupa por cliente: soma valores e concatena descrições
     const fiadoMap = new Map();
-    for (const r of (recs || [])) {
-      const nome = (r.customers && r.customers.name) || 'Cliente sem nome';
+    let semCadastro = 0;
+    for (const r of (erroFiado ? [] : recs)) {
+      const chave = r.customer_id || ('pagamento:' + r.id);
+      if (!r.customer_id) semCadastro++;
+      const nome = r.customers?.name || (r.customer_id ? 'Cliente sem nome' : 'Pagamento sem identificação');
       const valor = Number(r.amount || 0);
       const desc = r.description || '—';
-      // Horário: só mostra se não for meia-noite UTC (dado do OMSYS sem hora real)
+      // Um horário de meia-noite importado não identifica o sistema nem a hora da compra.
       const dt = new Date(r.received_at);
       const horaStr = (dt.getUTCHours() === 0 && dt.getUTCMinutes() === 0)
-        ? 'OMSYS' : dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-      if (fiadoMap.has(nome)) {
-        const ex = fiadoMap.get(nome);
+        ? '' : ' · ' + dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+      if (fiadoMap.has(chave)) {
+        const ex = fiadoMap.get(chave);
         ex.valor += valor;
         ex.parcelas++;
-        ex.meta = `${ex.parcelas} parcelas · ${horaStr}`;
+        ex.meta = `${ex.parcelas} pagamentos`;
       } else {
-        fiadoMap.set(nome, { nome, valor, parcelas: 1, meta: `${desc} · ${horaStr}` });
+        fiadoMap.set(chave, { nome, valor, parcelas: 1, meta: desc + horaStr });
       }
     }
     const fiadoRows = [...fiadoMap.values()];
     _ultimoFiadoItens = fiadoRows;
 
     let totalFiado = fiadoRows.reduce((s,i)=>s+i.valor, 0);
-    let qtdFiado = fiadoRows.length;
+    const qtdFiado = fiadoRows.length - semCadastro;
 
     // Fallback OMSYS: se não há receivables, usa daily_sales 'recebimento'
-    if (totalFiado === 0) {
-      const { data: recDS } = await sb.from('daily_sales')
+    if (!erroFiado && !fiadoRows.length && window._DMPAY_ERP_LABEL === 'OMSYS') {
+      const { data: recDS, error } = await sb.from('daily_sales')
         .select('amount')
         .eq('company_id', companyId)
         .eq('sale_date', dataIso)
         .eq('payment_method', 'recebimento')
         .limit(1);
-      if (recDS && recDS.length > 0) {
+      if (_ultimaDataFechamento !== dataIso) return;
+      erroFiado = !!error;
+      if (!error && recDS && recDS.length > 0) {
         totalFiado = recDS.reduce((s,r) => s + Number(r.amount || 0), 0);
         if (totalFiado > 0) {
           _ultimoFiadoItens = [{ nome: 'Recebimentos do dia (caixa)', meta: 'Total consolidado pelo ERP', valor: totalFiado }];
-          qtdFiado = 1;
         }
       }
     }
 
-    const fiadoValEl = document.getElementById('fiado-valor');
-    const fiadoDetEl = document.getElementById('fiado-detalhe');
-    const fiadoAlertEl = document.getElementById('fiado-alerta');
-    const btnFiado = document.getElementById('btn-fiado-detalhes');
-    if (fiadoValEl) fiadoValEl.textContent = 'R$ ' + fmtBRLfull(totalFiado);
-    if (fiadoDetEl) fiadoDetEl.textContent = qtdFiado === 0
-      ? 'Nenhum recebimento registrado neste dia.'
-      : fiadoRows.length > 0
-        ? `${qtdFiado} cliente${qtdFiado!==1?'s':''} quitou${qtdFiado!==1?'ram':''} fiado`
-        : 'Total consolidado pelo ERP';
-    if (btnFiado) btnFiado.disabled = qtdFiado === 0;
+    const partes = [];
+    if (qtdFiado) partes.push(qtdFiado === 1 ? '1 cliente' : qtdFiado + ' clientes');
+    if (semCadastro) partes.push(semCadastro === 1 ? '1 pagamento sem identificação' : semCadastro + ' pagamentos sem identificação');
+    _resumoFiado = partes.join(' · ') || (totalFiado > 0 ? 'Total consolidado pelo ERP' : 'Nenhum fiado recebido neste dia.');
+    fiadoValEl.textContent = erroFiado ? '—' : 'R$ ' + fmtBRLfull(totalFiado);
+    fiadoDetEl.textContent = erroFiado ? 'Não foi possível atualizar' : _resumoFiado;
+    btnFiado.disabled = !_ultimoFiadoItens.length;
 
     // Alerta operacional: iCommerce só permite marcar DINHEIRO/PIX/PIX-POS na quitação.
     // Sem integração com maquininha, 100% vem marcado como dinheiro e o fechamento não bate.
@@ -566,7 +761,7 @@
       .eq('company_id', companyId)
       .eq('withdrawal_date', dataIso)
       .limit(500);
-    if (errS) { console.error('fechamento sangria', errS); }
+    if (_ultimaDataFechamento !== dataIso) return;
 
     const sangRows = (sangs || []).map(s => {
       const notas = (s.notes || '').replace(/\r?\n/g, ' ').split('|').map(x=>x.trim()).filter(Boolean);
@@ -589,8 +784,8 @@
     const sangValEl = document.getElementById('sangria-valor');
     const sangDetEl = document.getElementById('sangria-detalhe');
     const btnSang = document.getElementById('btn-sangria-detalhes');
-    if (sangValEl) sangValEl.textContent = 'R$ ' + fmtBRLfull(totalSangria);
-    if (sangDetEl) sangDetEl.textContent = qtdSangria === 0
+    if (sangValEl) sangValEl.textContent = errS ? '—' : 'R$ ' + fmtBRLfull(totalSangria);
+    if (sangDetEl) sangDetEl.textContent = errS ? 'Não foi possível atualizar' : qtdSangria === 0
       ? 'Nenhuma sangria neste dia.'
       : `${qtdSangria} retirada${qtdSangria!==1?'s':''} do caixa`;
     if (btnSang) btnSang.disabled = qtdSangria === 0;
@@ -598,8 +793,10 @@
     // 3) Caixa líquido esperado = vendas − vendido fiado (não entrou dinheiro) + fiado recebido − sangrias
     const fiadoVendido = Number((_porDiaForma[dataIso] || {}).a_prazo || 0);
     const liquido = Number(totalVendasDia || 0) - fiadoVendido + totalFiado - totalSangria;
-    const liqValEl = document.getElementById('liquido-valor');
-    const liqDetEl = document.getElementById('liquido-detalhe');
+    if (erroFiado || errS) {
+      liqDetEl.textContent = 'Não foi possível atualizar';
+      return;
+    }
     if (liqValEl) liqValEl.textContent = 'R$ ' + fmtBRLfull(liquido);
     if (liqDetEl) {
       liqDetEl.innerHTML = `<span style="font-family:'Geist Mono',monospace;font-size:11px">${fmtBRLfull(totalVendasDia)}${fiadoVendido ? ' − ' + fmtBRLfull(fiadoVendido) + ' fiado' : ''} + ${fmtBRLfull(totalFiado)} − ${fmtBRLfull(totalSangria)}</span>`;
